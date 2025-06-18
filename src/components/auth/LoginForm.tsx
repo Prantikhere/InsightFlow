@@ -6,7 +6,12 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Eye, EyeOff, LogIn, Mail, KeyRound } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Mail, KeyRound, AlertCircle } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+// Mock admin credentials
+const ADMIN_EMAIL = "admin@example.com";
+const ADMIN_PASSWORD = "password123";
 
 export function LoginForm() {
   const router = useRouter();
@@ -14,22 +19,37 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsLoading(true);
+    setError(null);
+
     // Mock login: In a real app, you'd call an auth API.
-    // For this prototype, we'll just simulate a delay and redirect.
+    // For this prototype, we'll check against mock admin credentials.
     setTimeout(() => {
-      // Store a mock login state if needed, e.g., in localStorage
-      // localStorage.setItem('isLoggedIn', 'true');
-      router.push('/dashboard');
+      if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+        // Store a mock login state if needed, e.g., in localStorage
+        // localStorage.setItem('isLoggedIn', 'true');
+        // localStorage.setItem('userRole', 'admin'); // Example for role
+        router.push('/dashboard');
+      } else {
+        setError("Invalid email or password. Please try again.");
+      }
       setIsLoading(false);
     }, 1000);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Login Failed</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
       <div className="space-y-2">
         <Label htmlFor="email">Email Address</Label>
         <div className="relative">
