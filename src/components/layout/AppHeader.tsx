@@ -1,0 +1,117 @@
+
+"use client";
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { InsightFlowLogo } from '@/components/icons/InsightFlowLogo';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { LogOut, UserCircle, Settings, Moon, Sun } from 'lucide-react';
+import { useState, useEffect } from 'react';
+
+
+export function AppHeader() {
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  // For theme toggling, assuming a simple light/dark toggle.
+  // In a real app, this would use a theme context (e.g., next-themes).
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+
+  useEffect(() => {
+    setMounted(true);
+    // Check initial theme (e.g., from localStorage or system preference)
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setIsDarkMode(document.documentElement.classList.contains('dark') || (!('theme' in localStorage) && prefersDark));
+  }, []);
+
+
+  const toggleTheme = () => {
+    if (isDarkMode) {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    } else {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    }
+    setIsDarkMode(!isDarkMode);
+  };
+
+  const handleLogout = () => {
+    // Mock logout: In a real app, you'd clear auth tokens, etc.
+    // localStorage.removeItem('isLoggedIn');
+    router.push('/login');
+  };
+
+  if (!mounted) {
+    return (
+      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6 md:px-8">
+          <div className="h-8 w-36 animate-pulse rounded-md bg-muted"></div> {/* Placeholder for logo */}
+          <div className="flex items-center space-x-4">
+             <div className="h-8 w-8 animate-pulse rounded-full bg-muted"></div> {/* Placeholder for theme toggle */}
+             <div className="h-10 w-10 animate-pulse rounded-full bg-muted"></div> {/* Placeholder for avatar */}
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6 md:px-8">
+        <Link href="/dashboard" aria-label="Go to dashboard">
+          <InsightFlowLogo className="h-auto w-36" />
+        </Link>
+        <div className="flex items-center space-x-2 sm:space-x-4">
+           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDarkMode ? "Switch to light theme" : "Switch to dark theme"}>
+            {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                <Avatar className="h-10 w-10 border-2 border-primary">
+                  <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="user avatar" />
+                  <AvatarFallback>UA</AvatarFallback> {/* User Avatar */}
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="end" forceMount>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none">Enterprise User</p>
+                  <p className="text-xs leading-none text-muted-foreground">
+                    user@example.com
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <UserCircle className="mr-2 h-4 w-4" />
+                <span>Profile</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Settings</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} className="text-red-600 hover:!text-red-600 focus:!bg-red-100 focus:!text-red-700 dark:text-red-400 dark:hover:!text-red-400 dark:focus:!bg-red-700 dark:focus:!text-red-100">
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Log out</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </header>
+  );
+}
