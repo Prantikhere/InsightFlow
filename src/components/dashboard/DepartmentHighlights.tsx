@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CheckCircle, ExternalLink } from "lucide-react";
 
-interface DataProductHighlight {
+export interface DataProductHighlight { // Exporting the type
   id: string;
   name: string;
   description: string;
@@ -23,7 +23,7 @@ export function DepartmentHighlights({ departmentName, dataProducts }: Departmen
     <Card className="shadow-lg w-full h-full flex flex-col">
       <CardHeader className="pb-4">
         <CardTitle className="text-xl font-headline text-primary">
-          {departmentName} Department Insights
+          {departmentName} Insights
         </CardTitle>
         <CardDescription>
           Key data products and insights relevant to your department.

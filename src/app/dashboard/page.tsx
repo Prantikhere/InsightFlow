@@ -1,19 +1,20 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { QueryInput } from '@/components/dashboard/QueryInput';
 import { ChatMessagesDisplay } from '@/components/dashboard/ChatMessagesDisplay';
 import { UserProfileCard } from '@/components/dashboard/UserProfileCard';
-import { DepartmentHighlights } from '@/components/dashboard/DepartmentHighlights';
+import { DepartmentHighlights, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { interpretUserQuery } from '@/ai/flows/interpret-user-query';
 import { generateDataInsights } from '@/ai/flows/generate-data-insights';
 import { useToast } from "@/hooks/use-toast";
 import { Bot, AlertTriangle } from 'lucide-react';
-import { enterpriseDataSchemas } from '@/lib/knowledge-base-data'; // Import centralized data
+import { enterpriseDataSchemas, type DataSourceKey, type SchemaKey } from '@/lib/knowledge-base-data';
+import { getApprovedDerivedProducts, type StoredDerivedProduct } from '@/lib/derived-product-store';
 
 export interface ChatMessage {
   id: string;
@@ -22,30 +23,15 @@ export interface ChatMessage {
   timestamp: Date;
 }
 
-const mockUserProfile = {
-  userName: "Alex Chen",
-  userEmail: "alex.chen@example.com",
-  department: "Sales & Marketing",
-  accessibleDataProducts: ["Customer Churn Prediction", "Q3 Sales Pipeline", "Website Traffic Analysis", "Social Media Engagement Report"],
-  pendingTasks: [
+const MOCK_USER_DEPARTMENT = "Sales & Marketing";
+const MOCK_USER_NAME = "Alex Chen";
+const MOCK_USER_EMAIL = "alex.chen@example.com";
+const MOCK_PENDING_TASKS = [
     { id: "task1", description: "Review Q4 marketing budget proposal", priority: 'High' as 'High' | 'Medium' | 'Low' },
     { id: "task2", description: "Approve new CRM integration plan", priority: 'Medium' as 'High' | 'Medium' | 'Low' },
-  ],
-};
+];
 
-const mockDepartmentDataProducts = {
-  "Sales & Marketing": [
-    { id: "dp1", name: "Lead Conversion Funnel", description: "Tracks leads from initial contact to conversion, highlighting drop-off points.", category: "Sales Analytics", isEligible: true },
-    { id: "dp2", name: "Campaign ROI Tracker", description: "Measures the return on investment for active marketing campaigns.", category: "Marketing Performance", isEligible: true },
-    { id: "dp3", name: "Competitor Pricing Monitor", description: "Real-time tracking of competitor pricing strategies.", category: "Market Intelligence", isEligible: false },
-    { id: "dp4", name: "Customer Lifetime Value (CLV)", description: "Predicts the total revenue a business can reasonably expect from a single customer account.", category: "Customer Analytics", isEligible: true },
-  ],
-  "Finance": [
-     { id: "dp5", name: "Quarterly Expense Breakdown", description: "Detailed view of operational expenses by category for the last quarter.", category: "Financial Reporting", isEligible: true },
-     { id: "dp6", name: "Revenue Forecast Accuracy", description: "Compares forecasted revenue with actuals to improve prediction models.", category: "Financial Planning", isEligible: true },
-  ]
-};
-
+const RELEVANT_SYSTEMS_FOR_SALES_MARKETING: DataSourceKey[] = ['crm', 'sales', 'marketing'];
 
 export default function DashboardPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -67,6 +53,74 @@ export default function DashboardPage() {
   const [currentInput, setCurrentInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+
+  const [accessibleDataProducts, setAccessibleDataProducts] = useState<string[]>([]);
+  const [departmentDataProducts, setDepartmentDataProducts] = useState<DataProductHighlight[]>([]);
+
+  const loadDataProducts = useCallback(() => {
+    const allCoreProductExamples: string[] = [];
+    (Object.keys(enterpriseDataSchemas) as DataSourceKey[]).forEach(sourceKey => {
+      const schemas = enterpriseDataSchemas[sourceKey].schemas;
+      (Object.keys(schemas) as SchemaKey<typeof sourceKey>[]).forEach(schemaKey => {
+        allCoreProductExamples.push(...schemas[schemaKey].data_product_examples);
+      });
+    });
+
+    const approvedDerived = getApprovedDerivedProducts();
+    const approvedDerivedNames = approvedDerived.map(p => p.product.derivedProductName);
+    
+    const uniqueAccessibleProducts = Array.from(new Set([...allCoreProductExamples, ...approvedDerivedNames]));
+    setAccessibleDataProducts(uniqueAccessibleProducts.sort());
+
+    // Populate department highlights
+    const deptProducts: DataProductHighlight[] = [];
+    // 1. Core products for department
+    RELEVANT_SYSTEMS_FOR_SALES_MARKETING.forEach(sourceKey => {
+      const dataSource = enterpriseDataSchemas[sourceKey];
+      if (dataSource) {
+        const schemas = dataSource.schemas;
+        (Object.keys(schemas) as SchemaKey<typeof sourceKey>[]).forEach(schemaKey => {
+          schemas[schemaKey].data_product_examples.forEach(example => {
+            deptProducts.push({
+              id: `${sourceKey}-${String(schemaKey)}-${example}`,
+              name: example,
+              description: `Derived from ${String(schemaKey).replace(/_/g, ' ')} in ${dataSource.title}. ${schemas[schemaKey].description}`,
+              category: `${dataSource.title} Analytics`,
+              isEligible: true,
+            });
+          });
+        });
+      }
+    });
+
+    // 2. Approved derived products relevant to department
+    approvedDerived.forEach(storedProduct => {
+      const product = storedProduct.product;
+      const isRelevant = product.sourceSchemas.some(srcSchema => 
+         RELEVANT_SYSTEMS_FOR_SALES_MARKETING.map(s => enterpriseDataSchemas[s].title).includes(srcSchema.sourceSystem)
+      );
+
+      if (isRelevant) {
+        deptProducts.push({
+          id: storedProduct.id,
+          name: product.derivedProductName,
+          description: product.derivedProductDescription,
+          category: "Approved Derived Product",
+          isEligible: true,
+        });
+      }
+    });
+    
+    // Remove duplicates by name for department highlights
+    const uniqueDeptProducts = Array.from(new Map(deptProducts.map(item => [item.name, item])).values());
+    setDepartmentDataProducts(uniqueDeptProducts.sort((a,b) => a.name.localeCompare(b.name)));
+
+  }, []);
+
+  useEffect(() => {
+    loadDataProducts();
+  }, [loadDataProducts]);
+
 
   const addMessage = (sender: ChatMessage['sender'], content: React.ReactNode) => {
     setMessages(prev => [
@@ -99,7 +153,7 @@ export default function DashboardPage() {
       
       const insightsResult = await generateDataInsights({ 
         query: interpretationResult.interpretedQuery, 
-        data: JSON.stringify(enterpriseDataSchemas) 
+        data: JSON.stringify(enterpriseDataSchemas) // Pass the full knowledge base
       });
 
       let aiResponseContent = <p>{insightsResult.insights}</p>;
@@ -129,6 +183,8 @@ export default function DashboardPage() {
                 className="text-xs h-auto p-0 text-blue-600 dark:text-blue-400 hover:underline"
                 onClick={() => {
                   setCurrentInput(`Tell me more about ${insightsResult.suggestedDataProduct}`);
+                  // Optionally, auto-submit this follow-up:
+                  // handleSubmitQuery(); // Be careful with recursive calls or immediate re-submissions
                 }}
               >
                 {insightsResult.suggestedDataProduct}
@@ -157,18 +213,22 @@ export default function DashboardPage() {
     }
   };
   
-  const currentDepartmentProducts = mockDepartmentDataProducts[mockUserProfile.department as keyof typeof mockDepartmentDataProducts] || [];
-
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-background to-secondary/20">
       <AppHeader />
       <main className="flex-grow overflow-hidden grid grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[minmax(300px,1fr)_2fr] xl:grid-cols-[minmax(350px,1fr)_3fr] gap-0">
         <div className="overflow-y-auto p-3 sm:p-4 lg:border-r lg:flex lg:flex-col gap-4 bg-background/70">
-          <UserProfileCard {...mockUserProfile} />
+          <UserProfileCard 
+            userName={MOCK_USER_NAME}
+            userEmail={MOCK_USER_EMAIL}
+            department={MOCK_USER_DEPARTMENT}
+            accessibleDataProducts={accessibleDataProducts}
+            pendingTasks={MOCK_PENDING_TASKS}
+          />
           <DepartmentHighlights 
-            departmentName={mockUserProfile.department}
-            dataProducts={currentDepartmentProducts}
+            departmentName={MOCK_USER_DEPARTMENT}
+            dataProducts={departmentDataProducts}
           />
         </div>
 
