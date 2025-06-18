@@ -103,28 +103,39 @@ export function getDerivedProducts(): StoredDerivedProduct[] {
   if (typeof window === 'undefined') {
     return [];
   }
-  const storedProducts = getLocalStorageItem<StoredDerivedProduct[]>(STORAGE_KEY, []);
-  
-  // Check if the specific key exists and is not just an empty array from parse
-  const itemExists = window.localStorage.getItem(STORAGE_KEY) !== null;
 
-  if (!itemExists || (Array.isArray(storedProducts) && storedProducts.length === 0 && window.localStorage.getItem(STORAGE_KEY) === '[]')) {
-    // Only seed if the key truly doesn't exist or if it explicitly stores an empty array due to previous clearing
-    // Avoid re-seeding if the user genuinely has zero products after using the app.
-    // A more robust check could involve a separate 'seeded' flag, but this is simpler.
-    // For this prototype, if it's empty from the default getLocalStorageItem, let's seed.
-    // This condition means: if `getLocalStorageItem` returned the default empty array because the key wasn't found.
-     if (window.localStorage.getItem(STORAGE_KEY) === null) {
-        const initialProducts = createSamplePendingProducts();
-        setLocalStorageItem(STORAGE_KEY, initialProducts);
-        return initialProducts;
-     }
+  const rawItem = window.localStorage.getItem(STORAGE_KEY);
+
+  // Seed if the key doesn't exist, or if it explicitly stores an empty array string,
+  // or if it's otherwise considered "effectively empty" for the purpose of the prototype.
+  if (rawItem === null || rawItem === '[]') {
+    const initialProducts = createSamplePendingProducts();
+    setLocalStorageItem(STORAGE_KEY, initialProducts);
+    return initialProducts;
   }
-  return storedProducts;
+
+  try {
+    const products = JSON.parse(rawItem);
+    // Ensure what we parsed is actually an array.
+    if (Array.isArray(products)) {
+      return products as StoredDerivedProduct[];
+    }
+    // If not an array (e.g., corrupted data that's valid JSON but not an array), treat as needing a re-seed.
+    console.warn('Stored derived products in localStorage was not an array. Re-seeding.');
+    const initialProducts = createSamplePendingProducts();
+    setLocalStorageItem(STORAGE_KEY, initialProducts);
+    return initialProducts;
+  } catch (error) {
+    // If parsing fails (corrupted JSON), re-seed.
+    console.error('Error parsing derived products from localStorage. Re-seeding.', error);
+    const initialProducts = createSamplePendingProducts();
+    setLocalStorageItem(STORAGE_KEY, initialProducts);
+    return initialProducts;
+  }
 }
 
 export function addDerivedProduct(productDetails: GenerateDerivedDataProductOutput): StoredDerivedProduct {
-  const products = getDerivedProducts(); // Ensures store is initialized if empty
+  const products = getDerivedProducts(); // Ensures store is initialized/seeded if needed
   const newProduct: StoredDerivedProduct = {
     id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, // Simple unique ID
     product: productDetails,
@@ -161,9 +172,6 @@ export function getRejectedDerivedProducts(): StoredDerivedProduct[] {
     return getDerivedProducts().filter(p => p.status === 'rejected');
 }
 
-// This function might not be strictly needed anymore if Data Quality handles 'pending'
-// and Manage Derived Products handles 'rejected' exclusively.
-// However, keeping it for now in case of direct manipulation or future use.
 export function getPendingOrRejectedDerivedProducts(): StoredDerivedProduct[] {
   return getDerivedProducts().filter(p => p.status === 'pending' || p.status === 'rejected');
 }
