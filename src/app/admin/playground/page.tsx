@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,15 +10,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Separator } from '@/components/ui/separator';
 import { enterpriseDataSchemas, getIcon, type DataSourceKey, type SchemaDetail, type SchemaKey } from '@/lib/knowledge-base-data';
 import { generateDerivedDataProduct, type GenerateDerivedDataProductOutput, type SelectedSchemaInput } from '@/ai/flows/generate-derived-data-product-flow';
-import { Lightbulb, Combine, ShieldAlert, AlertCircle, Loader2 } from 'lucide-react';
+import { addDerivedProduct, getPendingDerivedProducts, updateDerivedProductStatus, type StoredDerivedProduct, type DerivedProductStatus } from '@/lib/derived-product-store';
+import { Lightbulb, Combine, ShieldAlert, AlertCircle, Loader2, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 
 interface FullSchemaPath {
   sourceKey: DataSourceKey;
-  schemaKey: string; // SchemaKey<DataSourceKey> is tricky with dynamic keys
+  schemaKey: string; 
   schemaDetail: SchemaDetail;
 }
 
@@ -29,10 +31,15 @@ export default function DataProductPlaygroundPage() {
   const [isGenerating, setIsGenerating]  = useState(false);
 
   const [allSchemas, setAllSchemas] = useState<FullSchemaPath[]>([]);
-  const [selectedSchemaPaths, setSelectedSchemaPaths] = useState<string[]>([]); // stores "sourceKey.schemaKey"
+  const [selectedSchemaPaths, setSelectedSchemaPaths] = useState<string[]>([]); 
   const [userGoal, setUserGoal] = useState('');
-  const [generatedProduct, setGeneratedProduct] = useState<GenerateDerivedDataProductOutput | null>(null);
+  const [lastGeneratedProduct, setLastGeneratedProduct] = useState<StoredDerivedProduct | null>(null);
+  const [pendingProducts, setPendingProducts] = useState<StoredDerivedProduct[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  const loadPendingProducts = useCallback(() => {
+    setPendingProducts(getPendingDerivedProducts());
+  }, []);
 
   useEffect(() => {
     const role = localStorage.getItem('userRole');
@@ -55,7 +62,8 @@ export default function DataProductPlaygroundPage() {
       });
     });
     setAllSchemas(loadedSchemas);
-  }, [router]);
+    loadPendingProducts();
+  }, [router, loadPendingProducts]);
 
   const handleSchemaSelection = (path: string, checked: boolean | string) => {
     setSelectedSchemaPaths(prev => {
@@ -63,21 +71,21 @@ export default function DataProductPlaygroundPage() {
         if (prev.length < 3 && !prev.includes(path)) {
           return [...prev, path];
         }
-        return prev; // Limit to 3 selections or if already selected
+        return prev; 
       } else {
         return prev.filter(p => p !== path);
       }
     });
   };
 
-  const handleSubmit = async () => {
+  const handleGenerateSubmit = async () => {
     if (selectedSchemaPaths.length === 0 || selectedSchemaPaths.length > 3) {
       setError("Please select 1 to 3 data products to combine.");
       return;
     }
     setError(null);
     setIsGenerating(true);
-    setGeneratedProduct(null);
+    setLastGeneratedProduct(null);
 
     const selectedFullSchemas: SelectedSchemaInput[] = selectedSchemaPaths.map(path => {
       const [sourceKey, schemaKey] = path.split('.');
@@ -95,7 +103,9 @@ export default function DataProductPlaygroundPage() {
         selectedSchemas: selectedFullSchemas,
         userGoal: userGoal.trim() || undefined,
       });
-      setGeneratedProduct(result);
+      const newStoredProduct = addDerivedProduct(result);
+      setLastGeneratedProduct(newStoredProduct);
+      loadPendingProducts(); // Refresh the list of pending products
     } catch (e: any) {
       console.error("Error generating derived product:", e);
       setError(e.message || "Failed to generate data product.");
@@ -103,11 +113,19 @@ export default function DataProductPlaygroundPage() {
       setIsGenerating(false);
     }
   };
+
+  const handleUpdateStatus = (id: string, status: DerivedProductStatus) => {
+    const updatedProduct = updateDerivedProductStatus(id, status);
+    if (updatedProduct) {
+        setLastGeneratedProduct(prev => prev?.id === id ? updatedProduct : prev);
+        loadPendingProducts(); // Refresh list
+    }
+  };
   
   if (isLoadingPage) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-primary"></div>
+        <Loader2 className="animate-spin rounded-full h-16 w-16 text-primary" />
       </div>
     );
   }
@@ -123,6 +141,63 @@ export default function DataProductPlaygroundPage() {
     );
   }
 
+  const renderProductCard = (storedProduct: StoredDerivedProduct, isLastGenerated: boolean) => {
+    const product = storedProduct.product;
+    return (
+      <Card key={storedProduct.id} className={`shadow-md mb-4 ${isLastGenerated ? 'border-2 border-primary' : ''}`}>
+        <CardHeader className="pb-2">
+          <div className="flex justify-between items-start">
+            <CardTitle className="text-lg text-primary">{product.derivedProductName}</CardTitle>
+            <Badge variant={storedProduct.status === 'approved' ? 'default' : storedProduct.status === 'rejected' ? 'destructive' : 'secondary'} className="capitalize">
+              {storedProduct.status === 'approved' && <CheckCircle className="mr-1 h-4 w-4" />}
+              {storedProduct.status === 'rejected' && <XCircle className="mr-1 h-4 w-4" />}
+              {storedProduct.status === 'pending' && <Clock className="mr-1 h-4 w-4" />}
+              {storedProduct.status}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="text-sm space-y-2">
+          <div>
+            <h4 className="font-medium text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Description:</h4>
+            <p className="text-xs bg-secondary/30 p-1.5 rounded-md">{product.derivedProductDescription}</p>
+          </div>
+          <div>
+            <h4 className="font-medium text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Potential Fields:</h4>
+            <div className="flex flex-wrap gap-1">
+              {product.derivedProductFields.map(field => (
+                <Badge key={field} variant="outline" className="font-mono text-xs">{field}</Badge>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h4 className="font-medium text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Source Products:</h4>
+            <ul className="list-disc list-inside text-xs space-y-0.5 pl-1">
+              {product.sourceSchemas.map(src => (
+                <li key={`${src.sourceSystem}-${src.schemaName}`}>
+                  <span className="font-medium">{src.schemaName}</span> <span className="text-muted-foreground"> (from {src.sourceSystem})</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+           <div>
+            <h4 className="font-medium text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Justification:</h4>
+            <p className="text-xs bg-secondary/30 p-1.5 rounded-md">{product.justification}</p>
+          </div>
+          {storedProduct.status === 'pending' && (
+            <div className="flex gap-2 pt-2">
+              <Button size="sm" variant="default" onClick={() => handleUpdateStatus(storedProduct.id, 'approved')} className="bg-green-600 hover:bg-green-700 text-white">
+                <CheckCircle className="mr-1.5 h-4 w-4" /> Approve
+              </Button>
+              <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus(storedProduct.id, 'rejected')}>
+                <XCircle className="mr-1.5 h-4 w-4" /> Reject
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-br from-background to-secondary/20">
       <AppHeader />
@@ -134,19 +209,19 @@ export default function DataProductPlaygroundPage() {
               <CardTitle className="text-3xl font-headline text-primary">Data Product Playground</CardTitle>
             </div>
             <CardDescription>
-              Select existing data products (schemas), define a goal, and let AI generate a new, derived data product.
+              Select existing data products, define a goal, and let AI generate a new, derived data product. Approve or reject generated products.
             </CardDescription>
           </CardHeader>
         </Card>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column: Selection & Goal */}
-          <Card className="shadow-lg">
+          <Card className="shadow-lg lg:col-span-1">
             <CardHeader>
               <CardTitle className="text-xl">1. Select Source Data Products (Pick 1-3)</CardTitle>
             </CardHeader>
             <CardContent>
-              <ScrollArea className="h-[300px] pr-3 border rounded-md p-3">
+              <ScrollArea className="h-[250px] pr-3 border rounded-md p-3">
                 <div className="space-y-3">
                   {allSchemas.map(pathInfo => {
                     const pathString = `${pathInfo.sourceKey}.${pathInfo.schemaKey}`;
@@ -163,7 +238,7 @@ export default function DataProductPlaygroundPage() {
                         <Label htmlFor={pathString} className="flex-grow cursor-pointer">
                           <div className="font-medium">{schemaNameDisplay}</div>
                           <div className="text-xs text-muted-foreground flex items-center">
-                            {getIcon(enterpriseDataSchemas[pathInfo.sourceKey].icon)}
+                            {getIcon(enterpriseDataSchemas[pathInfo.sourceKey].icon, "h-4 w-4 mr-1")}
                             {sourceTitle}
                           </div>
                         </Label>
@@ -184,17 +259,11 @@ export default function DataProductPlaygroundPage() {
                 />
               </div>
 
-              <Button onClick={handleSubmit} disabled={isGenerating || selectedSchemaPaths.length === 0} className="w-full mt-6 text-base py-3">
+              <Button onClick={handleGenerateSubmit} disabled={isGenerating || selectedSchemaPaths.length === 0} className="w-full mt-6 text-base py-3">
                 {isGenerating ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Generating...
-                  </>
+                  <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Generating...</>
                 ) : (
-                  <>
-                    <Lightbulb className="mr-2 h-5 w-5" />
-                    Generate Derived Data Product
-                  </>
+                  <><Lightbulb className="mr-2 h-5 w-5" /> Generate Derived Data Product</>
                 )}
               </Button>
                {error && (
@@ -207,63 +276,46 @@ export default function DataProductPlaygroundPage() {
             </CardContent>
           </Card>
 
-          {/* Right Column: Generated Product */}
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-xl">Derived Data Product</CardTitle>
-              <CardDescription>Details of the AI-generated data product will appear here.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isGenerating && (
-                 <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-muted-foreground">
-                    <Loader2 className="h-12 w-12 animate-spin text-primary mb-3" />
-                    <p className="text-lg">AI is thinking...</p>
-                    <p className="text-sm">This might take a moment.</p>
-                 </div>
-              )}
-              {!isGenerating && generatedProduct && (
-                <ScrollArea className="h-[calc(100vh-350px)] pr-2">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="font-semibold text-primary text-lg">{generatedProduct.derivedProductName}</h3>
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-sm uppercase tracking-wider text-muted-foreground mb-1">Description:</h4>
-                      <p className="text-sm bg-secondary/30 p-2 rounded-md">{generatedProduct.derivedProductDescription}</p>
-                    </div>
-                     <div>
-                      <h4 className="font-medium text-sm uppercase tracking-wider text-muted-foreground mb-1">Potential Fields:</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {generatedProduct.derivedProductFields.map(field => (
-                          <Badge key={field} variant="secondary" className="font-mono text-xs">{field}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-sm uppercase tracking-wider text-muted-foreground mb-1">Source Products:</h4>
-                       <ul className="list-disc list-inside text-sm space-y-1">
-                        {generatedProduct.sourceSchemas.map(src => (
-                          <li key={`${src.sourceSystem}-${src.schemaName}`}>
-                            <span className="font-medium">{src.schemaName}</span> <span className="text-muted-foreground"> (from {src.sourceSystem})</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-sm uppercase tracking-wider text-muted-foreground mb-1">Justification:</h4>
-                      <p className="text-sm bg-secondary/30 p-2 rounded-md">{generatedProduct.justification}</p>
-                    </div>
+          {/* Right Column: Generated & Pending Products */}
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-xl">AI-Generated Data Product</CardTitle>
+                <CardDescription>Review the latest AI-generated data product and approve or reject it.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isGenerating && (
+                   <div className="flex flex-col items-center justify-center h-full min-h-[150px] text-muted-foreground">
+                      <Loader2 className="h-10 w-10 animate-spin text-primary mb-2" />
+                      <p className="text-md">AI is crafting your product...</p>
+                   </div>
+                )}
+                {!isGenerating && lastGeneratedProduct && renderProductCard(lastGeneratedProduct, true)}
+                {!isGenerating && !lastGeneratedProduct && !error && (
+                  <div className="flex flex-col items-center justify-center h-full min-h-[150px] text-muted-foreground">
+                    <Lightbulb className="h-10 w-10 text-primary mb-2 opacity-50" />
+                    <p className="text-md text-center">Your newest generated data product will appear here.</p>
                   </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-xl">Pending Review</CardTitle>
+                <CardDescription>Other generated data products awaiting your action.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[300px] pr-2">
+                  {pendingProducts.length > 0 ? (
+                    pendingProducts.filter(p => p.id !== lastGeneratedProduct?.id).map(p => renderProductCard(p, false))
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">No other products are currently pending review.</p>
+                  )}
                 </ScrollArea>
-              )}
-              {!isGenerating && !generatedProduct && !error && (
-                <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-muted-foreground">
-                  <Lightbulb className="h-12 w-12 text-primary mb-3 opacity-50" />
-                  <p className="text-lg text-center">Your generated data product will appear here once created.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </main>
     </div>

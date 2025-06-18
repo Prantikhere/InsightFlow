@@ -24,7 +24,7 @@ export interface DataSourceSchema {
 
 export interface DataSource {
   title: string;
-  icon: string;
+  icon: string; // Icon name as string
   schemas: DataSourceSchema;
 }
 
@@ -165,12 +165,11 @@ export const enterpriseDataSchemas: EnterpriseDataSources = {
 
 
 export type DataSourceKey = keyof EnterpriseDataSources;
-// This ensures that SchemaKey is correctly typed based on a specific DataSourceKey
 export type SchemaKey<T_DataSourceKey extends DataSourceKey> = keyof EnterpriseDataSources[T_DataSourceKey]['schemas'];
 
 
-export function getIcon(iconName: string): ReactElement {
-  const iconProps = { className: "h-5 w-5 mr-2 text-primary" };
+export function getIcon(iconName: string, className: string = "h-5 w-5 mr-2 text-primary"): ReactElement {
+  const iconProps = { className };
   switch (iconName) {
     case "Users":
       return React.createElement(Users, iconProps);
@@ -188,10 +187,9 @@ export function getIcon(iconName: string): ReactElement {
       return React.createElement(Truck, iconProps);
     case "Landmark":
       return React.createElement(Landmark, iconProps);
-    case "Database":
+    case "Database": // Fallback for general or unspecified
       return React.createElement(Database, iconProps);
     default:
-      // Fallback icon if no match
       return React.createElement(Database, iconProps);
   }
 }

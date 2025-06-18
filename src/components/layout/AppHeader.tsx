@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine } from 'lucide-react'; 
+import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox } from 'lucide-react'; 
 import { useState, useEffect } from 'react';
 
 
@@ -121,6 +121,10 @@ export function AppHeader() {
                   <DropdownMenuItem onClick={() => router.push('/admin/playground')}>
                     <Combine className="mr-2 h-4 w-4" />
                     <span>Data Playground</span>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem onClick={() => router.push('/admin/manage-derived-products')}>
+                    <Inbox className="mr-2 h-4 w-4" />
+                    <span>Manage Derived Products</span>
                   </DropdownMenuItem>
                 </>
               )}

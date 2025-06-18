@@ -1,41 +1,48 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { enterpriseDataSchemas, getIcon, type DataSourceKey, type SchemaKey } from '@/lib/knowledge-base-data';
+import { getApprovedDerivedProducts, type StoredDerivedProduct } from '@/lib/derived-product-store';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, CheckCircle, PackagePlus, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button'; // Ensure Button is imported if used in fallback
 
 export default function KnowledgeBasePage() {
   const router = useRouter();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [approvedProducts, setApprovedProducts] = useState<StoredDerivedProduct[]>([]);
+
+  const loadApprovedProducts = useCallback(() => {
+    setApprovedProducts(getApprovedDerivedProducts());
+  }, []);
 
   useEffect(() => {
     const role = localStorage.getItem('userRole');
     if (role === 'admin') {
       setIsAdmin(true);
+      loadApprovedProducts();
     } else {
       router.replace('/login');
     }
     setIsLoading(false);
-  }, [router]);
+  }, [router, loadApprovedProducts]);
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-primary"></div>
+        <Loader2 className="animate-spin rounded-full h-16 w-16 text-primary" />
       </div>
     );
   }
 
   if (!isAdmin) {
-    // This state should ideally not be reached if redirect works, but as a fallback.
     return (
        <div className="flex flex-col items-center justify-center min-h-screen bg-background p-8">
         <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
@@ -56,12 +63,68 @@ export default function KnowledgeBasePage() {
           <CardHeader>
             <CardTitle className="text-3xl font-headline text-primary">Enterprise Knowledge Base</CardTitle>
             <CardDescription>
-              A comprehensive catalog of available data schemas and their associated data products.
+              A comprehensive catalog of available data schemas, data products, and approved derived data products.
             </CardDescription>
           </CardHeader>
         </Card>
 
         <ScrollArea className="h-[calc(100vh-220px)] pr-4">
+          <div className="mb-8">
+            <h2 className="text-2xl font-semibold text-foreground mb-4 flex items-center">
+              <PackagePlus className="h-7 w-7 mr-2 text-accent" />
+              Approved Derived Data Products
+            </h2>
+            {approvedProducts.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {approvedProducts.map(storedProduct => {
+                  const product = storedProduct.product;
+                  return (
+                    <Card key={storedProduct.id} className="shadow-lg hover:shadow-xl transition-shadow duration-300">
+                      <CardHeader className="pb-3">
+                        <div className="flex justify-between items-start">
+                            <CardTitle className="text-lg text-primary">{product.derivedProductName}</CardTitle>
+                            <Badge variant="default" className="bg-green-600 text-white">
+                                <CheckCircle className="mr-1 h-4 w-4" /> Approved
+                            </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="text-sm space-y-2">
+                        <div>
+                          <h4 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Description:</h4>
+                          <p className="text-xs bg-secondary/30 p-1.5 rounded-md line-clamp-3">{product.derivedProductDescription}</p>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Potential Fields:</h4>
+                          <div className="flex flex-wrap gap-1">
+                            {product.derivedProductFields.slice(0, 5).map(field => ( // Show a few fields
+                              <Badge key={field} variant="outline" className="font-mono text-xs">{field}</Badge>
+                            ))}
+                            {product.derivedProductFields.length > 5 && <Badge variant="outline" className="font-mono text-xs">...</Badge>}
+                          </div>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-0.5">Source Products:</h4>
+                          <ul className="list-disc list-inside text-xs space-y-0.5 pl-1">
+                            {product.sourceSchemas.map(src => (
+                              <li key={`${src.sourceSystem}-${src.schemaName}`}>
+                                <span className="font-medium">{src.schemaName}</span>
+                                <span className="text-muted-foreground text-xs"> (from {src.sourceSystem})</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">Created: {new Date(storedProduct.createdAt).toLocaleDateString()}</p>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-muted-foreground">No derived data products have been approved yet.</p>
+            )}
+          </div>
+          
+          <h2 className="text-2xl font-semibold text-foreground mb-4 mt-8">Core Data Sources & Schemas</h2>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
             {dataSources.map((sourceKey) => {
               const dataSource = enterpriseDataSchemas[sourceKey];
@@ -71,7 +134,7 @@ export default function KnowledgeBasePage() {
                 <Card key={sourceKey} className="shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
                   <CardHeader className="pb-3">
                     <div className="flex items-center">
-                      {getIcon(dataSource.icon)}
+                      {getIcon(dataSource.icon, "h-6 w-6 mr-2 text-primary")}
                       <CardTitle className="text-xl">{dataSource.title}</CardTitle>
                     </div>
                   </CardHeader>
@@ -123,13 +186,3 @@ export default function KnowledgeBasePage() {
     </div>
   );
 }
-
-// Basic Button component for redirect, in case ui/button is not loaded yet or fails.
-const Button = ({ onClick, children, className }: { onClick: () => void; children: React.ReactNode; className?: string }) => (
-  <button
-    onClick={onClick}
-    className={`px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors ${className}`}
-  >
-    {children}
-  </button>
-);
