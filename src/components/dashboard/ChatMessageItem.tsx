@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { ChatMessage } from '@/app/dashboard/page';
-import { User, Bot, Info } from 'lucide-react';
+import { User, Bot, InfoSquare } from 'lucide-react'; // Changed Info to InfoSquare for better visual
 
 interface ChatMessageItemProps {
   message: ChatMessage;
@@ -26,16 +26,23 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
     AvatarIconComponent = Bot;
     avatarFallbackText = 'AI';
   } else { // system
-    AvatarIconComponent = Info;
-    avatarFallbackText = 'S';
+    AvatarIconComponent = InfoSquare; // Using InfoSquare
+    avatarFallbackText = 'SYS';
   }
 
   if (isSystem) {
+    // System messages can now be ReactNodes, so we don't wrap in an outer div here, 
+    // let the content itself define its structure (e.g. if it's a Card).
+    // Adding a bit of margin for system messages for better spacing if they are simple text.
     return (
-      <div className="flex justify-center my-2">
-        <div className="max-w-2xl text-sm text-muted-foreground text-center">
-          {message.content}
-        </div>
+      <div className="my-1.5 mx-auto max-w-[85%] sm:max-w-[75%]"> 
+        {typeof message.content === 'string' ? (
+          <div className="text-xs text-muted-foreground text-center p-2 bg-secondary/30 rounded-md">
+            {message.content}
+          </div>
+        ) : (
+          message.content // Render ReactNode directly
+        )}
       </div>
     );
   }
@@ -64,7 +71,7 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
             {typeof message.content === 'string' ? (
               <p className="whitespace-pre-wrap">{message.content}</p>
             ) : (
-              message.content
+              message.content // Render ReactNode directly
             )}
           </CardContent>
         </Card>
