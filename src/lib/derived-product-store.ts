@@ -1,5 +1,4 @@
 
-'use server';
 /**
  * @fileOverview Functions to manage the storage of AI-generated derived data products using localStorage.
  */
