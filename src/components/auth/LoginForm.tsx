@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, LogIn, Mail, KeyRound, AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-// Mock admin credentials
 const ADMIN_EMAIL = "admin@example.com";
 const ADMIN_PASSWORD = "password123";
 
@@ -26,15 +25,17 @@ export function LoginForm() {
     setIsLoading(true);
     setError(null);
 
-    // Mock login: In a real app, you'd call an auth API.
-    // For this prototype, we'll check against mock admin credentials.
     setTimeout(() => {
       if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-        // Store a mock login state if needed, e.g., in localStorage
-        // localStorage.setItem('isLoggedIn', 'true');
-        // localStorage.setItem('userRole', 'admin'); // Example for role
+        localStorage.setItem('isLoggedIn', 'true');
+        localStorage.setItem('userRole', 'admin'); 
         router.push('/dashboard');
-      } else {
+      } else if (email && password) { // Mock regular user login
+        localStorage.setItem('isLoggedIn', 'true');
+        localStorage.setItem('userRole', 'user');
+        router.push('/dashboard');
+      }
+      else {
         setError("Invalid email or password. Please try again.");
       }
       setIsLoading(false);
@@ -103,6 +104,9 @@ export function LoginForm() {
         )}
         {isLoading ? 'Signing In...' : 'Sign In'}
       </Button>
+       <p className="text-xs text-center text-muted-foreground">
+        Hint: Use <code className="font-mono bg-muted p-0.5 rounded">admin@example.com</code> / <code className="font-mono bg-muted p-0.5 rounded">password123</code> for admin access.
+      </p>
     </form>
   );
 }

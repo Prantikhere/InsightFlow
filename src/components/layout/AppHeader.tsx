@@ -14,40 +14,53 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, UserCircle, Settings, Moon, Sun } from 'lucide-react';
+import { LogOut, UserCircle, Settings, Moon, Sun, Database } from 'lucide-react'; // Added Database icon
 import { useState, useEffect } from 'react';
 
 
 export function AppHeader() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  // For theme toggling, assuming a simple light/dark toggle.
-  // In a real app, this would use a theme context (e.g., next-themes).
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
 
   useEffect(() => {
     setMounted(true);
-    // Check initial theme (e.g., from localStorage or system preference)
+    // Check initial theme
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    setIsDarkMode(document.documentElement.classList.contains('dark') || (!('theme' in localStorage) && prefersDark));
+    const storedTheme = localStorage.getItem('theme');
+    if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
+      document.documentElement.classList.add('dark');
+      setIsDarkMode(true);
+    } else {
+      document.documentElement.classList.remove('dark');
+      setIsDarkMode(false);
+    }
+
+    // Check admin role
+    if (localStorage.getItem('userRole') === 'admin') {
+      setIsAdmin(true);
+    }
   }, []);
 
 
   const toggleTheme = () => {
-    if (isDarkMode) {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    } else {
+    const newIsDarkMode = !isDarkMode;
+    if (newIsDarkMode) {
       document.documentElement.classList.add('dark');
       localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
     }
-    setIsDarkMode(!isDarkMode);
+    setIsDarkMode(newIsDarkMode);
   };
 
   const handleLogout = () => {
-    // Mock logout: In a real app, you'd clear auth tokens, etc.
-    // localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('isLoggedIn'); // Clear mock login state
+    localStorage.removeItem('userRole'); // Clear mock user role
+    setIsAdmin(false); // Reset admin state
     router.push('/login');
   };
 
@@ -81,24 +94,30 @@ export function AppHeader() {
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10 border-2 border-primary">
                   <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="user avatar" />
-                  <AvatarFallback>UA</AvatarFallback> {/* User Avatar */}
+                  <AvatarFallback>UA</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">Enterprise User</p>
+                  <p className="text-sm font-medium leading-none">Alex Chen</p> {/* Mock user name */}
                   <p className="text-xs leading-none text-muted-foreground">
-                    user@example.com
+                    alex.chen@example.com {/* Mock user email */}
                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push('/dashboard')}>
                 <UserCircle className="mr-2 h-4 w-4" />
-                <span>Profile</span>
+                <span>Profile & Dashboard</span>
               </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem onClick={() => router.push('/admin/knowledge-base')}>
+                  <Database className="mr-2 h-4 w-4" />
+                  <span>Knowledge Base</span>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Settings</span>
