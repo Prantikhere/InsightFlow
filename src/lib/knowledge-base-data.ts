@@ -1,8 +1,21 @@
 
+import React, { type ReactElement } from 'react';
+import {
+  Users,
+  Briefcase,
+  Package,
+  LineChart,
+  Megaphone,
+  Gavel,
+  Truck,
+  Landmark,
+  Database
+} from 'lucide-react';
+
 export const enterpriseDataSchemas = {
   crm: {
     title: "CRM Systems",
-    icon: "Users", // Lucide icon name
+    icon: "Users",
     schemas: {
       customer_profile: {
         fields: ["customer_id", "name", "email", "phone", "address", "signup_date", "last_interaction_date", "total_spend", "lead_source"],
@@ -134,13 +147,28 @@ export type EnterpriseDataSources = typeof enterpriseDataSchemas;
 export type DataSourceKey = keyof EnterpriseDataSources;
 export type SchemaKey<T extends DataSourceKey> = keyof EnterpriseDataSources[T]['schemas'];
 
-export function getIcon(iconName: string) {
-  // Dynamically import Lucide icons. In a real app, you might pre-load these or use a different icon system.
-  // For this example, we'll hardcode a few.
-  const LucideIcons = require('lucide-react');
-  const IconComponent = LucideIcons[iconName as keyof typeof LucideIcons];
-  if (IconComponent) {
-    return <IconComponent className="h-5 w-5 mr-2 text-primary" />;
+export function getIcon(iconName: string): ReactElement {
+  const iconProps = { className: "h-5 w-5 mr-2 text-primary" };
+  switch (iconName) {
+    case "Users":
+      return React.createElement(Users, iconProps);
+    case "Briefcase":
+      return React.createElement(Briefcase, iconProps);
+    case "Package":
+      return React.createElement(Package, iconProps);
+    case "LineChart":
+      return React.createElement(LineChart, iconProps);
+    case "Megaphone":
+      return React.createElement(Megaphone, iconProps);
+    case "Gavel":
+      return React.createElement(Gavel, iconProps);
+    case "Truck":
+      return React.createElement(Truck, iconProps);
+    case "Landmark":
+      return React.createElement(Landmark, iconProps);
+    case "Database":
+      return React.createElement(Database, iconProps);
+    default:
+      return React.createElement(Database, iconProps); // Default icon
   }
-  return <LucideIcons.Database className="h-5 w-5 mr-2 text-primary" />; // Default icon
 }
