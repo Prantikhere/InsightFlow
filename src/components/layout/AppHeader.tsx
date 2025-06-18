@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox } from 'lucide-react'; 
+import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox, ClipboardCheck } from 'lucide-react'; 
 import { useState, useEffect } from 'react';
 
 
@@ -27,7 +27,6 @@ export function AppHeader() {
 
   useEffect(() => {
     setMounted(true);
-    // Check initial theme
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const storedTheme = localStorage.getItem('theme');
     if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
@@ -38,7 +37,6 @@ export function AppHeader() {
       setIsDarkMode(false);
     }
 
-    // Check admin role
     if (localStorage.getItem('userRole') === 'admin') {
       setIsAdmin(true);
     }
@@ -122,9 +120,13 @@ export function AppHeader() {
                     <Combine className="mr-2 h-4 w-4" />
                     <span>Data Playground</span>
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push('/admin/data-quality')}>
+                    <ClipboardCheck className="mr-2 h-4 w-4" />
+                    <span>Data Quality Review</span>
+                  </DropdownMenuItem>
                    <DropdownMenuItem onClick={() => router.push('/admin/manage-derived-products')}>
                     <Inbox className="mr-2 h-4 w-4" />
-                    <span>Manage Derived Products</span>
+                    <span>Manage Rejected Products</span>
                   </DropdownMenuItem>
                 </>
               )}

@@ -10,10 +10,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Separator } from '@/components/ui/separator';
 import { enterpriseDataSchemas, getIcon, type DataSourceKey, type SchemaDetail, type SchemaKey } from '@/lib/knowledge-base-data';
-import { generateDerivedDataProduct, type GenerateDerivedDataProductOutput, type SelectedSchemaInput } from '@/ai/flows/generate-derived-data-product-flow';
-import { addDerivedProduct, getPendingDerivedProducts, updateDerivedProductStatus, type StoredDerivedProduct, type DerivedProductStatus } from '@/lib/derived-product-store';
+import { generateDerivedDataProduct, type SelectedSchemaInput } from '@/ai/flows/generate-derived-data-product-flow';
+import { addDerivedProduct, updateDerivedProductStatus, type StoredDerivedProduct, type DerivedProductStatus, findDerivedProductById } from '@/lib/derived-product-store';
 import { Lightbulb, Combine, ShieldAlert, AlertCircle, Loader2, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
@@ -34,11 +33,18 @@ export default function DataProductPlaygroundPage() {
   const [selectedSchemaPaths, setSelectedSchemaPaths] = useState<string[]>([]); 
   const [userGoal, setUserGoal] = useState('');
   const [lastGeneratedProduct, setLastGeneratedProduct] = useState<StoredDerivedProduct | null>(null);
-  const [pendingProducts, setPendingProducts] = useState<StoredDerivedProduct[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPendingProducts = useCallback(() => {
-    setPendingProducts(getPendingDerivedProducts());
+  const refreshLastGeneratedProductStatus = useCallback((productId: string | null) => {
+    if (productId) {
+        const updatedProduct = findDerivedProductById(productId);
+        if (updatedProduct) {
+            setLastGeneratedProduct(updatedProduct);
+        } else {
+            // Product might have been deleted or ID is stale
+            setLastGeneratedProduct(null);
+        }
+    }
   }, []);
 
   useEffect(() => {
@@ -62,8 +68,14 @@ export default function DataProductPlaygroundPage() {
       });
     });
     setAllSchemas(loadedSchemas);
-    loadPendingProducts();
-  }, [router, loadPendingProducts]);
+    
+    // If there's a last generated product ID in session storage, try to load it
+    const lastProductId = sessionStorage.getItem('lastGeneratedProductIdPlayground');
+    if (lastProductId) {
+      refreshLastGeneratedProductStatus(lastProductId);
+    }
+
+  }, [router, refreshLastGeneratedProductStatus]);
 
   const handleSchemaSelection = (path: string, checked: boolean | string) => {
     setSelectedSchemaPaths(prev => {
@@ -85,7 +97,9 @@ export default function DataProductPlaygroundPage() {
     }
     setError(null);
     setIsGenerating(true);
-    setLastGeneratedProduct(null);
+    setLastGeneratedProduct(null); // Clear previous one before generating new
+    sessionStorage.removeItem('lastGeneratedProductIdPlayground');
+
 
     const selectedFullSchemas: SelectedSchemaInput[] = selectedSchemaPaths.map(path => {
       const [sourceKey, schemaKey] = path.split('.');
@@ -105,7 +119,7 @@ export default function DataProductPlaygroundPage() {
       });
       const newStoredProduct = addDerivedProduct(result);
       setLastGeneratedProduct(newStoredProduct);
-      loadPendingProducts(); // Refresh the list of pending products
+      sessionStorage.setItem('lastGeneratedProductIdPlayground', newStoredProduct.id);
     } catch (e: any) {
       console.error("Error generating derived product:", e);
       setError(e.message || "Failed to generate data product.");
@@ -114,11 +128,16 @@ export default function DataProductPlaygroundPage() {
     }
   };
 
-  const handleUpdateStatus = (id: string, status: DerivedProductStatus) => {
-    const updatedProduct = updateDerivedProductStatus(id, status);
-    if (updatedProduct) {
-        setLastGeneratedProduct(prev => prev?.id === id ? updatedProduct : prev);
-        loadPendingProducts(); // Refresh list
+  const handleUpdateStatusForLastGenerated = (status: DerivedProductStatus) => {
+    if (lastGeneratedProduct) {
+        const updatedProduct = updateDerivedProductStatus(lastGeneratedProduct.id, status);
+        if (updatedProduct) {
+            setLastGeneratedProduct(updatedProduct);
+             // If approved or rejected, it will move off the 'pending' list, 
+             // so it might not be "last generated AND pending" anymore.
+             // Depending on UX, might want to clear it or show status.
+             // For now, just update it. If status is no longer 'pending', buttons might disappear.
+        }
     }
   };
   
@@ -141,10 +160,10 @@ export default function DataProductPlaygroundPage() {
     );
   }
 
-  const renderProductCard = (storedProduct: StoredDerivedProduct, isLastGenerated: boolean) => {
+  const renderLastGeneratedProductCard = (storedProduct: StoredDerivedProduct) => {
     const product = storedProduct.product;
     return (
-      <Card key={storedProduct.id} className={`shadow-md mb-4 ${isLastGenerated ? 'border-2 border-primary' : ''}`}>
+      <Card className="shadow-md mb-4 border-2 border-primary">
         <CardHeader className="pb-2">
           <div className="flex justify-between items-start">
             <CardTitle className="text-lg text-primary">{product.derivedProductName}</CardTitle>
@@ -185,14 +204,18 @@ export default function DataProductPlaygroundPage() {
           </div>
           {storedProduct.status === 'pending' && (
             <div className="flex gap-2 pt-2">
-              <Button size="sm" variant="default" onClick={() => handleUpdateStatus(storedProduct.id, 'approved')} className="bg-green-600 hover:bg-green-700 text-white">
+              <Button size="sm" variant="default" onClick={() => handleUpdateStatusForLastGenerated('approved')} className="bg-green-600 hover:bg-green-700 text-white">
                 <CheckCircle className="mr-1.5 h-4 w-4" /> Approve
               </Button>
-              <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus(storedProduct.id, 'rejected')}>
+              <Button size="sm" variant="destructive" onClick={() => handleUpdateStatusForLastGenerated('rejected')}>
                 <XCircle className="mr-1.5 h-4 w-4" /> Reject
               </Button>
             </div>
           )}
+           <p className="text-xs text-muted-foreground mt-2">
+            {(storedProduct.status === 'approved' || storedProduct.status === 'rejected') && `Actioned on: ${new Date(storedProduct.updatedAt).toLocaleString()}`}
+            {storedProduct.status === 'pending' && `Generated: ${new Date(storedProduct.createdAt).toLocaleString()}`}
+           </p>
         </CardContent>
       </Card>
     );
@@ -209,13 +232,13 @@ export default function DataProductPlaygroundPage() {
               <CardTitle className="text-3xl font-headline text-primary">Data Product Playground</CardTitle>
             </div>
             <CardDescription>
-              Select existing data products, define a goal, and let AI generate a new, derived data product. Approve or reject generated products.
+              Select existing data products, define a goal, and let AI generate a new, derived data product. 
+              Review the generated product below or go to the "Data Quality" page to see all pending products.
             </CardDescription>
           </CardHeader>
         </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column: Selection & Goal */}
           <Card className="shadow-lg lg:col-span-1">
             <CardHeader>
               <CardTitle className="text-xl">1. Select Source Data Products (Pick 1-3)</CardTitle>
@@ -276,12 +299,11 @@ export default function DataProductPlaygroundPage() {
             </CardContent>
           </Card>
 
-          {/* Right Column: Generated & Pending Products */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2">
             <Card className="shadow-lg">
               <CardHeader>
-                <CardTitle className="text-xl">AI-Generated Data Product</CardTitle>
-                <CardDescription>Review the latest AI-generated data product and approve or reject it.</CardDescription>
+                <CardTitle className="text-xl">Latest AI-Generated Data Product</CardTitle>
+                <CardDescription>Review the latest AI-generated data product. Further actions can be taken on the "Data Quality" page.</CardDescription>
               </CardHeader>
               <CardContent>
                 {isGenerating && (
@@ -290,29 +312,19 @@ export default function DataProductPlaygroundPage() {
                       <p className="text-md">AI is crafting your product...</p>
                    </div>
                 )}
-                {!isGenerating && lastGeneratedProduct && renderProductCard(lastGeneratedProduct, true)}
+                {!isGenerating && lastGeneratedProduct && renderLastGeneratedProductCard(lastGeneratedProduct)}
                 {!isGenerating && !lastGeneratedProduct && !error && (
                   <div className="flex flex-col items-center justify-center h-full min-h-[150px] text-muted-foreground">
                     <Lightbulb className="h-10 w-10 text-primary mb-2 opacity-50" />
                     <p className="text-md text-center">Your newest generated data product will appear here.</p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-            
-            <Card className="shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-xl">Pending Review</CardTitle>
-                <CardDescription>Other generated data products awaiting your action.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-[300px] pr-2">
-                  {pendingProducts.length > 0 ? (
-                    pendingProducts.filter(p => p.id !== lastGeneratedProduct?.id).map(p => renderProductCard(p, false))
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-4">No other products are currently pending review.</p>
-                  )}
-                </ScrollArea>
+                 {!isGenerating && !lastGeneratedProduct && error && (
+                  <div className="flex flex-col items-center justify-center h-full min-h-[150px] text-destructive">
+                    <AlertCircle className="h-10 w-10 mb-2 opacity-70" />
+                    <p className="text-md text-center">Could not generate product. See error above.</p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
