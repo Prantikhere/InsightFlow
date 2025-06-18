@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { QueryInput } from '@/components/dashboard/QueryInput';
 import { ResponseDisplay } from '@/components/dashboard/ResponseDisplay';
-import { Card, CardContent } } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { interpretUserQuery, type InterpretUserQueryOutput } from '@/ai/flows/interpret-user-query';
 import { generateDataInsights, type GenerateDataInsightsOutput } from '@/ai/flows/generate-data-insights';
 import { useToast } from "@/hooks/use-toast";
