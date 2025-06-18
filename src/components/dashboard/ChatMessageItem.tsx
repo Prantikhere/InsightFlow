@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { ChatMessage } from '@/app/dashboard/page';
-import { User, Bot, InfoSquare } from 'lucide-react'; // Changed Info to InfoSquare for better visual
+import { User, Bot, Info } from 'lucide-react';
 
 interface ChatMessageItemProps {
   message: ChatMessage;
@@ -26,7 +26,7 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
     AvatarIconComponent = Bot;
     avatarFallbackText = 'AI';
   } else { // system
-    AvatarIconComponent = InfoSquare; // Using InfoSquare
+    AvatarIconComponent = Info; 
     avatarFallbackText = 'SYS';
   }
 
@@ -53,7 +53,7 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
         <Avatar className="h-7 w-7 sm:h-8 sm:w-8 self-start border border-primary/30">
           <AvatarFallback className={cn(
             "text-xs sm:text-sm",
-            isAI ? "bg-primary/10 text-primary" : "bg-muted"
+            isAI ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground" 
           )}>
             <AvatarIconComponent size={isAI ? 16 : 14} strokeWidth={isAI ? 2 : 2.5} />
           </AvatarFallback>
@@ -92,3 +92,4 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
     </div>
   );
 }
+
