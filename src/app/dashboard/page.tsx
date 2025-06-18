@@ -1,48 +1,85 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { QueryInput } from '@/components/dashboard/QueryInput';
-import { ResponseDisplay } from '@/components/dashboard/ResponseDisplay';
+import { ChatMessagesDisplay } from '@/components/dashboard/ChatMessagesDisplay';
 import { Card, CardContent } from '@/components/ui/card';
 import { interpretUserQuery, type InterpretUserQueryOutput } from '@/ai/flows/interpret-user-query';
 import { generateDataInsights, type GenerateDataInsightsOutput } from '@/ai/flows/generate-data-insights';
 import { useToast } from "@/hooks/use-toast";
-import { Separator } from '@/components/ui/separator';
-import Image from 'next/image';
+
+export interface ChatMessage {
+  id: string;
+  sender: 'user' | 'ai' | 'system';
+  content: React.ReactNode;
+  timestamp: Date;
+}
 
 export default function DashboardPage() {
-  const [query, setQuery] = useState('');
-  const [lastSubmittedQuery, setLastSubmittedQuery] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'initial-system-message',
+      sender: 'system',
+      content: (
+        <div className="text-center py-6 opacity-85">
+          <Image 
+            src="https://placehold.co/300x200.png" 
+            alt="Data illustration" 
+            width={300} 
+            height={200} 
+            className="mx-auto mb-4 rounded-lg shadow-md"
+            data-ai-hint="data abstract"
+          />
+          <h2 className="text-xl font-headline text-primary mb-1">Unlock Your Data's Potential</h2>
+          <p className="text-muted-foreground max-w-sm mx-auto text-sm">
+            Type your question below to get started. InsightFlow helps you discover valuable insights from your enterprise data with ease.
+          </p>
+        </div>
+      ),
+      timestamp: new Date(),
+    }
+  ]);
+  const [currentInput, setCurrentInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [interpretation, setInterpretation] = useState<InterpretUserQueryOutput | null>(null);
-  const [insights, setInsights] = useState<GenerateDataInsightsOutput | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const handleSubmitQuery = async () => {
-    if (!query.trim()) return;
+  const addMessage = (sender: ChatMessage['sender'], content: React.ReactNode) => {
+    setMessages(prev => [
+      ...prev,
+      {
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        sender,
+        content,
+        timestamp: new Date(),
+      }
+    ]);
+  };
 
+  const handleSubmitQuery = async () => {
+    if (!currentInput.trim()) return;
+    
+    const userQuery = currentInput;
+    addMessage('user', userQuery);
+    setCurrentInput('');
     setIsLoading(true);
-    setError(null);
-    setInterpretation(null);
-    setInsights(null);
-    setLastSubmittedQuery(query);
 
     try {
-      const interpretationResult = await interpretUserQuery({ query });
-      setInterpretation(interpretationResult);
+      const interpretationResult = await interpretUserQuery({ query: userQuery });
 
-      if (interpretationResult.isAmbiguous) {
+      if (interpretationResult.isAmbiguous && interpretationResult.clarificationNeeded) {
+        addMessage('ai', interpretationResult.clarificationNeeded);
         setIsLoading(false);
-        // The ResponseDisplay component will show the clarificationNeeded message.
-        // User needs to refine their query.
         return;
       }
+      
+      // Optionally, show interpreted query if significantly different (can be added later)
+      // if (interpretationResult.interpretedQuery !== userQuery) {
+      //   addMessage('ai', `Interpreted as: "${interpretationResult.interpretedQuery}"`);
+      // }
 
-      // If not ambiguous, proceed to generate insights
-      // For prototype, using mock data as discussed.
       const mockData = JSON.stringify({
         sales_q4_2023: {
           product_x: {
@@ -67,12 +104,28 @@ export default function DashboardPage() {
         query: interpretationResult.interpretedQuery, 
         data: mockData 
       });
-      setInsights(insightsResult);
+
+      let aiResponseContent = insightsResult.insights;
+      if (insightsResult.clarificationQuestion) {
+        // Using a more conversational way to present clarification
+        aiResponseContent = (
+          <>
+            <p>{insightsResult.insights}</p>
+            <Card className="mt-3 bg-secondary/50 border-accent shadow-sm">
+              <CardContent className="p-3">
+                <p className="text-sm font-medium text-accent">Follow-up question:</p>
+                <p className="text-sm text-accent-foreground/90">{insightsResult.clarificationQuestion}</p>
+              </CardContent>
+            </Card>
+          </>
+        );
+      }
+      addMessage('ai', aiResponseContent);
 
     } catch (e: any) {
       console.error("AI processing error:", e);
       const errorMessage = e.message || "An unexpected error occurred while processing your query.";
-      setError(errorMessage);
+      addMessage('ai', `Sorry, I encountered an error: ${errorMessage}`);
       toast({
         variant: "destructive",
         title: "Error",
@@ -84,56 +137,22 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-br from-background to-secondary/30">
+    <div className="flex flex-col min-h-screen bg-gradient-to-br from-background to-secondary/30">
       <AppHeader />
-      <main className="flex-1 container mx-auto px-4 py-8 sm:px-6 md:px-8 max-w-3xl">
-        <div className="space-y-8">
-          <section aria-labelledby="query-section-title">
-            <Card className="shadow-xl overflow-hidden rounded-xl border-primary/20">
-              <CardContent className="p-6">
+      <ChatMessagesDisplay messages={messages} isLoading={isLoading} />
+      <div className="p-3 sm:p-4 border-t bg-background/80 backdrop-blur-sm sticky bottom-0">
+        <Card className="shadow-xl overflow-hidden rounded-xl border-primary/20 max-w-3xl mx-auto">
+            <CardContent className="p-4 sm:p-6">
                 <QueryInput
-                  query={query}
-                  setQuery={setQuery}
-                  onSubmit={handleSubmitQuery}
-                  isLoading={isLoading}
+                    value={currentInput}
+                    setValue={setCurrentInput}
+                    onSubmit={handleSubmitQuery}
+                    isLoading={isLoading}
+                    placeholder="Ask InsightFlow anything about your data..."
                 />
-              </CardContent>
-            </Card>
-          </section>
-          
-          {(isLoading || error || interpretation || insights || lastSubmittedQuery) && <Separator className="my-8" />}
-
-          <section aria-live="polite">
-            <ResponseDisplay
-              isLoading={isLoading}
-              interpretation={interpretation}
-              insights={insights}
-              error={error}
-              lastSubmittedQuery={lastSubmittedQuery}
-            />
-          </section>
-
-          {!isLoading && !error && !interpretation && !insights && !lastSubmittedQuery && (
-            <div className="text-center py-12 opacity-75">
-              <Image 
-                src="https://placehold.co/400x300.png" 
-                alt="Data illustration" 
-                width={400} 
-                height={300} 
-                className="mx-auto mb-6 rounded-lg shadow-md"
-                data-ai-hint="data abstract"
-              />
-              <h2 className="text-2xl font-headline text-primary mb-2">Unlock Your Data's Potential</h2>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                Type your question above to get started. InsightFlow helps you discover valuable insights from your enterprise data with ease.
-              </p>
-            </div>
-          )}
-        </div>
-      </main>
-      <footer className="py-6 text-center text-sm text-muted-foreground border-t">
-        <p>&copy; {new Date().getFullYear()} InsightFlow. Your Intelligent Data Partner.</p>
-      </footer>
+            </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
