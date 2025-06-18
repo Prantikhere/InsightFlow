@@ -12,7 +12,27 @@ import {
   Database
 } from 'lucide-react';
 
-export const enterpriseDataSchemas = {
+export interface SchemaDetail {
+  fields: string[];
+  description: string;
+  data_product_examples: string[];
+}
+
+export interface DataSourceSchema {
+  [schemaName: string]: SchemaDetail;
+}
+
+export interface DataSource {
+  title: string;
+  icon: string;
+  schemas: DataSourceSchema;
+}
+
+export interface EnterpriseDataSources {
+  [sourceKey: string]: DataSource;
+}
+
+export const enterpriseDataSchemas: EnterpriseDataSources = {
   crm: {
     title: "CRM Systems",
     icon: "Users",
@@ -143,9 +163,11 @@ export const enterpriseDataSchemas = {
   }
 };
 
-export type EnterpriseDataSources = typeof enterpriseDataSchemas;
+
 export type DataSourceKey = keyof EnterpriseDataSources;
-export type SchemaKey<T extends DataSourceKey> = keyof EnterpriseDataSources[T]['schemas'];
+// This ensures that SchemaKey is correctly typed based on a specific DataSourceKey
+export type SchemaKey<T_DataSourceKey extends DataSourceKey> = keyof EnterpriseDataSources[T_DataSourceKey]['schemas'];
+
 
 export function getIcon(iconName: string): ReactElement {
   const iconProps = { className: "h-5 w-5 mr-2 text-primary" };
@@ -169,6 +191,7 @@ export function getIcon(iconName: string): ReactElement {
     case "Database":
       return React.createElement(Database, iconProps);
     default:
-      return React.createElement(Database, iconProps); // Default icon
+      // Fallback icon if no match
+      return React.createElement(Database, iconProps);
   }
 }

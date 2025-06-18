@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, UserCircle, Settings, Moon, Sun, Database } from 'lucide-react'; // Added Database icon
+import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine } from 'lucide-react'; 
 import { useState, useEffect } from 'react';
 
 
@@ -58,9 +58,9 @@ export function AppHeader() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('isLoggedIn'); // Clear mock login state
-    localStorage.removeItem('userRole'); // Clear mock user role
-    setIsAdmin(false); // Reset admin state
+    localStorage.removeItem('isLoggedIn'); 
+    localStorage.removeItem('userRole'); 
+    setIsAdmin(false); 
     router.push('/login');
   };
 
@@ -68,10 +68,10 @@ export function AppHeader() {
     return (
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6 md:px-8">
-          <div className="h-8 w-36 animate-pulse rounded-md bg-muted"></div> {/* Placeholder for logo */}
+          <div className="h-8 w-36 animate-pulse rounded-md bg-muted"></div> 
           <div className="flex items-center space-x-4">
-             <div className="h-8 w-8 animate-pulse rounded-full bg-muted"></div> {/* Placeholder for theme toggle */}
-             <div className="h-10 w-10 animate-pulse rounded-full bg-muted"></div> {/* Placeholder for avatar */}
+             <div className="h-8 w-8 animate-pulse rounded-full bg-muted"></div> 
+             <div className="h-10 w-10 animate-pulse rounded-full bg-muted"></div> 
           </div>
         </div>
       </header>
@@ -101,9 +101,9 @@ export function AppHeader() {
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">Alex Chen</p> {/* Mock user name */}
+                  <p className="text-sm font-medium leading-none">Alex Chen</p> 
                   <p className="text-xs leading-none text-muted-foreground">
-                    alex.chen@example.com {/* Mock user email */}
+                    alex.chen@example.com 
                   </p>
                 </div>
               </DropdownMenuLabel>
@@ -113,10 +113,16 @@ export function AppHeader() {
                 <span>Profile & Dashboard</span>
               </DropdownMenuItem>
               {isAdmin && (
-                <DropdownMenuItem onClick={() => router.push('/admin/knowledge-base')}>
-                  <Database className="mr-2 h-4 w-4" />
-                  <span>Knowledge Base</span>
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem onClick={() => router.push('/admin/knowledge-base')}>
+                    <Database className="mr-2 h-4 w-4" />
+                    <span>Knowledge Base</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push('/admin/playground')}>
+                    <Combine className="mr-2 h-4 w-4" />
+                    <span>Data Playground</span>
+                  </DropdownMenuItem>
+                </>
               )}
               <DropdownMenuItem>
                 <Settings className="mr-2 h-4 w-4" />
