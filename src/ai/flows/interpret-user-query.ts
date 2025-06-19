@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -10,6 +11,8 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+
+const MIN_QUERY_LENGTH = 5; // Minimum characters for a query
 
 const InterpretUserQueryInputSchema = z.object({
   query: z.string().describe('The natural language query from the user.'),
@@ -24,7 +27,14 @@ const InterpretUserQueryOutputSchema = z.object({
 export type InterpretUserQueryOutput = z.infer<typeof InterpretUserQueryOutputSchema>;
 
 export async function interpretUserQuery(input: InterpretUserQueryInput): Promise<InterpretUserQueryOutput> {
-  return interpretUserQueryFlow(input);
+  if (input.query.trim().length < MIN_QUERY_LENGTH) {
+    return {
+      interpretedQuery: input.query, // Return the original short query
+      isAmbiguous: true,
+      clarificationNeeded: `Your query is a bit short. Please provide more details (at least ${MIN_QUERY_LENGTH} characters) so I can better understand what you're looking for.`,
+    };
+  }
+  return interpretUserQueryFlow(input); // Proceed to LLM if query is long enough
 }
 
 const prompt = ai.definePrompt({
