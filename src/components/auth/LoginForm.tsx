@@ -11,6 +11,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const ADMIN_EMAIL = "admin@example.com";
 const ADMIN_PASSWORD = "password123";
+const USER_EMAIL = "user@example.com";
+const USER_PASSWORD = "password";
 
 export function LoginForm() {
   const router = useRouter();
@@ -28,9 +30,9 @@ export function LoginForm() {
     setTimeout(() => {
       if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
         localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('userRole', 'admin'); 
+        localStorage.setItem('userRole', 'admin');
         router.push('/dashboard');
-      } else if (email && password) { // Mock regular user login
+      } else if (email === USER_EMAIL && password === USER_PASSWORD) {
         localStorage.setItem('isLoggedIn', 'true');
         localStorage.setItem('userRole', 'user');
         router.push('/dashboard');
@@ -105,7 +107,9 @@ export function LoginForm() {
         {isLoading ? 'Signing In...' : 'Sign In'}
       </Button>
        <p className="text-xs text-center text-muted-foreground">
-        Hint: Use <code className="font-mono bg-muted p-0.5 rounded">admin@example.com</code> / <code className="font-mono bg-muted p-0.5 rounded">password123</code> for admin access.
+        Admin: <code className="font-mono bg-muted p-0.5 rounded">admin@example.com</code> / <code className="font-mono bg-muted p-0.5 rounded">password123</code>
+        <br />
+        User: <code className="font-mono bg-muted p-0.5 rounded">user@example.com</code> / <code className="font-mono bg-muted p-0.5 rounded">password</code>
       </p>
     </form>
   );
