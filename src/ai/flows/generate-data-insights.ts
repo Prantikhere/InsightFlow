@@ -33,6 +33,17 @@ const GenerateDataInsightsOutputSchema = z.object({
 });
 export type GenerateDataInsightsOutput = z.infer<typeof GenerateDataInsightsOutputSchema>;
 
+// Internal schema for the prompt's input, augmenting HistoryMessage
+const InternalPromptHistoryMessageSchema = HistoryMessageSchema.extend({
+  isUser: z.boolean(),
+  isModel: z.boolean(),
+});
+const InternalGenerateDataInsightsInputSchema = z.object({
+  query: z.string().describe('The user query in natural language, potentially refined by an interpretation step.'),
+  data: z.string().describe('A JSON string representing the available enterprise data schemas...'),
+  chatHistory: z.array(InternalPromptHistoryMessageSchema).optional().describe('The history of the conversation so far, with role flags.'),
+});
+
 export async function generateDataInsights(input: GenerateDataInsightsInput): Promise<GenerateDataInsightsOutput> {
   return generateDataInsightsFlow(input);
 }
@@ -40,7 +51,7 @@ export async function generateDataInsights(input: GenerateDataInsightsInput): Pr
 const generateDataInsightsPrompt = ai.definePrompt({
   name: 'generateDataInsightsPrompt',
   input: {
-    schema: GenerateDataInsightsInputSchema,
+    schema: InternalGenerateDataInsightsInputSchema, // Use internal schema
   },
   output: {
     schema: GenerateDataInsightsOutputSchema,
@@ -54,8 +65,8 @@ Consider the conversation history provided to understand the context:
 {{#if chatHistory}}
 Previous Conversation:
 {{#each chatHistory}}
-{{#if (eq role "user")}}User: {{text}}{{/if}}
-{{#if (eq role "model")}}AI: {{text}}{{/if}}
+{{#if isUser}}User: {{text}}{{/if}}
+{{#if isModel}}AI: {{text}}{{/if}}
 {{/each}}
 
 Current Turn:
@@ -80,14 +91,24 @@ If the query is too vague to map to any schema or product, your main insight sho
 const generateDataInsightsFlow = ai.defineFlow(
   {
     name: 'generateDataInsightsFlow',
-    inputSchema: GenerateDataInsightsInputSchema,
+    inputSchema: GenerateDataInsightsInputSchema, // Public schema
     outputSchema: GenerateDataInsightsOutputSchema,
   },
-  async input => {
-    const {output} = await generateDataInsightsPrompt(input);
+  async (input: GenerateDataInsightsInput) => { // Typed with public schema
+    // Transform chatHistory for the prompt
+    const augmentedChatHistory = input.chatHistory?.map(msg => ({
+      ...msg,
+      isUser: msg.role === 'user',
+      isModel: msg.role === 'model',
+    }));
+
+    const promptInput = {
+      query: input.query,
+      data: input.data,
+      chatHistory: augmentedChatHistory,
+    };
+
+    const {output} = await generateDataInsightsPrompt(promptInput); // Pass transformed input
     return output!;
   }
 );
-
-// Export HistoryMessage type if it's intended to be used by other modules
-// export { type HistoryMessage };

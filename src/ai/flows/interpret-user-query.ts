@@ -34,6 +34,16 @@ const InterpretUserQueryOutputSchema = z.object({
 });
 export type InterpretUserQueryOutput = z.infer<typeof InterpretUserQueryOutputSchema>;
 
+// Internal schema for the prompt's input, augmenting HistoryMessage
+const InternalPromptHistoryMessageSchema = HistoryMessageSchema.extend({
+  isUser: z.boolean(),
+  isModel: z.boolean(),
+});
+const InternalInterpretUserQueryInputSchema = z.object({
+  query: z.string().describe('The natural language query from the user.'),
+  chatHistory: z.array(InternalPromptHistoryMessageSchema).optional().describe('The history of the conversation so far, with role flags.'),
+});
+
 export async function interpretUserQuery(input: InterpretUserQueryInput): Promise<InterpretUserQueryOutput> {
   if (input.query.trim().length < MIN_QUERY_LENGTH) {
     return {
@@ -45,9 +55,9 @@ export async function interpretUserQuery(input: InterpretUserQueryInput): Promis
   return interpretUserQueryFlow(input); 
 }
 
-const prompt = ai.definePrompt({
+const interpretUserQueryPrompt = ai.definePrompt({
   name: 'interpretUserQueryPrompt',
-  input: {schema: InterpretUserQueryInputSchema},
+  input: {schema: InternalInterpretUserQueryInputSchema}, // Use internal schema
   output: {schema: InterpretUserQueryOutputSchema},
   prompt: `You are an AI assistant designed to interpret user queries related to enterprise data from systems like CRM, HRM, ERP, Sales, Marketing, Legal, Logistics, and Finance.
 
@@ -59,8 +69,8 @@ const prompt = ai.definePrompt({
   {{#if chatHistory}}
   Previous Conversation:
   {{#each chatHistory}}
-  {{#if (eq role "user")}}User: {{text}}{{/if}}
-  {{#if (eq role "model")}}AI: {{text}}{{/if}}
+  {{#if isUser}}User: {{text}}{{/if}}
+  {{#if isModel}}AI: {{text}}{{/if}}
   {{/each}}
   Current Turn:
   {{/if}}
@@ -85,14 +95,23 @@ const prompt = ai.definePrompt({
 const interpretUserQueryFlow = ai.defineFlow(
   {
     name: 'interpretUserQueryFlow',
-    inputSchema: InterpretUserQueryInputSchema,
+    inputSchema: InterpretUserQueryInputSchema, // Public schema
     outputSchema: InterpretUserQueryOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async (input: InterpretUserQueryInput) => { // Typed with public schema
+    // Transform chatHistory for the prompt
+    const augmentedChatHistory = input.chatHistory?.map(msg => ({
+      ...msg,
+      isUser: msg.role === 'user',
+      isModel: msg.role === 'model',
+    }));
+
+    const promptInput = {
+      query: input.query, // Ensure query is passed directly
+      chatHistory: augmentedChatHistory,
+    };
+
+    const {output} = await interpretUserQueryPrompt(promptInput); // Pass transformed input
     return output!;
   }
 );
-
-// Export HistoryMessage type if it's intended to be used by other modules
-// export { type HistoryMessage };
