@@ -117,7 +117,7 @@ export default function DashboardPage() {
         description: dp.product.derivedProductDescription,
         fields: dp.product.derivedProductFields,
         source_systems: dp.product.sourceSchemas.map(s => s.sourceSystem),
-        data_product_examples: [dp.product.derivedProductName], 
+        // data_product_examples: [dp.product.derivedProductName], // Removed: name is sufficient
         type: 'derived_product'
     }));
 
@@ -356,3 +356,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

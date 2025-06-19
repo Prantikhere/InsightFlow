@@ -63,7 +63,7 @@ const interpretUserQueryPrompt = ai.definePrompt({
   prompt: `You are an AI assistant designed to interpret user queries related to enterprise data from systems like CRM, HRM, ERP, Sales, Marketing, Legal, Logistics, and Finance.
 
   Your goal is to understand the user's intent and what data they are looking for.
-  - Identify the core intent (e.g., "summarize sales performance", "find employee details", "get project status", "analyze marketing campaign ROI").
+  - Identify the core intent (e.g., "summarize sales performance", "find employee details", "get project status", "analyze marketing campaign ROI", "describe data product X").
   - Try to map the query to relevant data entities or sources (e.g., "customer profiles from CRM", "sales transactions", "employee master data from HRM").
 
   Consider the conversation history provided to understand the context:
@@ -83,11 +83,14 @@ const interpretUserQueryPrompt = ai.definePrompt({
   - Ask a concise and precise clarifying question to the user. For example, if they ask "show me sales," ask "Which period's sales are you interested in, and from which product or region?"
   - Do not make assumptions; always seek clarification when uncertain about the specific data product or scope.
 
-  If the query is clear (considering history):
-  - Rephrase it into a more structured or precise form that reflects the identified intent and relevant data. For example, "User wants a summary of Q4 sales for Product X."
+  If the query is clear (considering history) and seems to target a specific data product:
+  - Rephrase it to state this clearly in 'interpretedQuery'. For example: "User is asking for details about the 'Customer Churn Prediction' data product." or "User wants to know more about 'Regional Sales Transactions'."
+
+  Else, if the query is clear and general:
+  - Rephrase it into a more structured or precise form in 'interpretedQuery' that reflects the identified intent and relevant data. For example: "User wants a summary of Q4 sales for Product X."
 
   Output Format:
-  - interpretedQuery: The interpreted form of the user query, highlighting intent and potential data sources.
+  - interpretedQuery: The interpreted form of the user query.
   - isAmbiguous: true if the query was ambiguous or requires more detail, false otherwise.
   - clarificationNeeded: A specific question to clarify the ambiguity or gather more details, only if isAmbiguous is true.
   `,
@@ -116,3 +119,4 @@ const interpretUserQueryFlow = ai.defineFlow(
     return output!;
   }
 );
+
