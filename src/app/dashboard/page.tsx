@@ -24,8 +24,8 @@ export interface ChatMessage {
 }
 
 const MOCK_USER_DEPARTMENT = "Sales & Marketing";
-const MOCK_USER_NAME = "Alex Chen";
-const MOCK_USER_EMAIL = "alex.chen@example.com";
+const MOCK_USER_NAME = "Priya Sharma";
+const MOCK_USER_EMAIL = "priya.sharma@example.com";
 const MOCK_PENDING_TASKS = [
     { id: "task1", description: "Review Q4 marketing budget proposal", priority: 'High' as 'High' | 'Medium' | 'Low' },
     { id: "task2", description: "Approve new CRM integration plan", priority: 'Medium' as 'High' | 'Medium' | 'Low' },
@@ -82,7 +82,7 @@ export default function DashboardPage() {
             deptProducts.push({
               id: `${sourceKey}-${String(schemaKey)}-${example}`,
               name: example,
-              description: `Example: ${schemas[schemaKey].description}`,
+              description: `Example from: ${schemas[schemaKey].description}`,
               category: `${dataSource.title} - ${String(schemaKey).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
               isEligible: true,
               isDerived: false,

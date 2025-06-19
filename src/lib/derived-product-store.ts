@@ -42,11 +42,11 @@ function setLocalStorageItem<T>(key: string, value: T): void {
   }
 }
 
-function createSamplePendingProducts(): StoredDerivedProduct[] {
-  const now = new Date().toISOString();
+function createInitialDerivedProducts(): StoredDerivedProduct[] {
+  const now = new Date();
   const sampleProducts: StoredDerivedProduct[] = [
     {
-      id: `seed-${Date.now()}-1`,
+      id: `seed-${Date.now()}-1-pending`,
       product: {
         derivedProductName: "Regional Customer Lifetime Value",
         derivedProductDescription: "Combines CRM customer data with Sales transaction history to estimate the lifetime value of customers segmented by region.",
@@ -58,11 +58,11 @@ function createSamplePendingProducts(): StoredDerivedProduct[] {
         justification: "Provides a key metric for understanding regional performance and targeting high-value customer segments by analyzing purchase patterns and customer longevity."
       },
       status: 'pending',
-      createdAt: now,
-      updatedAt: now,
+      createdAt: new Date(now.getTime() - 86400000 * 2).toISOString(), // 2 days ago
+      updatedAt: new Date(now.getTime() - 86400000 * 2).toISOString(),
     },
     {
-      id: `seed-${Date.now()}-2`,
+      id: `seed-${Date.now()}-2-pending`,
       product: {
         derivedProductName: "Product Campaign Effectiveness",
         derivedProductDescription: "Links marketing campaign data with product sales data to determine the direct impact of specific campaigns on product performance.",
@@ -75,24 +75,40 @@ function createSamplePendingProducts(): StoredDerivedProduct[] {
         justification: "Offers granular insight into how marketing efforts translate to sales for individual products, optimizing marketing spend and campaign strategies."
       },
       status: 'pending',
-      createdAt: now,
-      updatedAt: now,
+      createdAt: new Date(now.getTime() - 86400000 * 1).toISOString(), // 1 day ago
+      updatedAt: new Date(now.getTime() - 86400000 * 1).toISOString(),
     },
     {
-      id: `seed-${Date.now()}-3`,
+      id: `seed-${Date.now()}-3-rejected`,
       product: {
-        derivedProductName: "Employee Attrition Risk Predictor",
-        derivedProductDescription: "Analyzes HR data including performance, tenure, and leave patterns to predict potential employee attrition risks.",
-        derivedProductFields: ["employee_id", "department", "role", "tenure_months", "last_performance_rating", "leave_frequency", "attrition_risk_score", "manager_feedback_sentiment"],
+        derivedProductName: "Cross-Departmental Project Overlap Analysis",
+        derivedProductDescription: "Identifies potential overlaps or conflicts between projects across different departments by analyzing ERP project data and HRM resource allocation.",
+        derivedProductFields: ["project_id_dept_A", "project_id_dept_B", "shared_resource_id", "overlap_description", "conflict_risk_level"],
         sourceSchemas: [
-          { sourceSystem: "HRM Systems", schemaName: "Employee Master" },
-          { sourceSystem: "HRM Systems", schemaName: "Leave Requests" }
+          { sourceSystem: "ERP Systems", schemaName: "Purchase Orders" }, // Example, could be a specific Project schema
+          { sourceSystem: "HRM Systems", schemaName: "Employee Master" }
         ],
-        justification: "Enables proactive retention strategies by identifying employees who might be at risk of leaving, based on historical patterns and HR metrics."
+        justification: "Initial concept showed promise for resource optimization, but current schema definitions lack the granularity to reliably identify true overlaps. Needs refined project phase and resource task data from source systems."
       },
-      status: 'pending',
-      createdAt: now,
-      updatedAt: now,
+      status: 'rejected',
+      createdAt: new Date(now.getTime() - 86400000 * 3).toISOString(), // 3 days ago
+      updatedAt: new Date(now.getTime() - 86400000 * 1).toISOString(), // Rejected 1 day ago
+    },
+    {
+      id: `seed-${Date.now()}-4-rejected`,
+      product: {
+        derivedProductName: "Real-time Customer Sentiment Trend",
+        derivedProductDescription: "Aggregates customer interaction logs from CRM and social media mentions to provide a live sentiment score across platforms.",
+        derivedProductFields: ["timestamp", "overall_sentiment_score", "positive_mentions_count", "negative_mentions_count", "neutral_mentions_count", "dominant_topics"],
+        sourceSchemas: [
+          { sourceSystem: "CRM Systems", schemaName: "Interaction Logs" },
+          { sourceSystem: "Marketing Systems", schemaName: "Social Media Engagement" }
+        ],
+        justification: "Technical feasibility of 'real-time' processing with current batch data sources is a concern. Sentiment analysis model needs further validation for accuracy and bias before production use."
+      },
+      status: 'rejected',
+      createdAt: new Date(now.getTime() - 86400000 * 4).toISOString(), // 4 days ago
+      updatedAt: new Date(now.getTime() - 86400000 * 2).toISOString(), // Rejected 2 days ago
     }
   ];
   return sampleProducts;
@@ -106,44 +122,49 @@ export function getDerivedProducts(): StoredDerivedProduct[] {
 
   const rawItem = window.localStorage.getItem(STORAGE_KEY);
 
-  // Seed if the key doesn't exist, or if it explicitly stores an empty array string,
-  // or if it's otherwise considered "effectively empty" for the purpose of the prototype.
   if (rawItem === null || rawItem === '[]') {
-    const initialProducts = createSamplePendingProducts();
+    const initialProducts = createInitialDerivedProducts();
     setLocalStorageItem(STORAGE_KEY, initialProducts);
     return initialProducts;
   }
 
   try {
     const products = JSON.parse(rawItem);
-    // Ensure what we parsed is actually an array.
     if (Array.isArray(products)) {
-      return products as StoredDerivedProduct[];
+        // Check if sample products are missing (e.g., after a code update or if localStorage was partially cleared)
+        const existingProductIds = new Set(products.map(p => p.id));
+        const allSampleProducts = createInitialDerivedProducts();
+        const missingSamples = allSampleProducts.filter(sp => !existingProductIds.has(sp.id));
+
+        if (missingSamples.length > 0) {
+            const combinedProducts = [...products, ...missingSamples].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            setLocalStorageItem(STORAGE_KEY, combinedProducts);
+            return combinedProducts;
+        }
+        return (products as StoredDerivedProduct[]).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }
-    // If not an array (e.g., corrupted data that's valid JSON but not an array), treat as needing a re-seed.
     console.warn('Stored derived products in localStorage was not an array. Re-seeding.');
-    const initialProducts = createSamplePendingProducts();
+    const initialProducts = createInitialDerivedProducts();
     setLocalStorageItem(STORAGE_KEY, initialProducts);
     return initialProducts;
   } catch (error) {
-    // If parsing fails (corrupted JSON), re-seed.
     console.error('Error parsing derived products from localStorage. Re-seeding.', error);
-    const initialProducts = createSamplePendingProducts();
+    const initialProducts = createInitialDerivedProducts();
     setLocalStorageItem(STORAGE_KEY, initialProducts);
     return initialProducts;
   }
 }
 
 export function addDerivedProduct(productDetails: GenerateDerivedDataProductOutput): StoredDerivedProduct {
-  const products = getDerivedProducts(); // Ensures store is initialized/seeded if needed
+  const products = getDerivedProducts(); 
   const newProduct: StoredDerivedProduct = {
-    id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, // Simple unique ID
+    id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, 
     product: productDetails,
     status: 'pending',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-  products.unshift(newProduct); // Add to the beginning of the list
+  products.unshift(newProduct); 
   setLocalStorageItem(STORAGE_KEY, products);
   return newProduct;
 }

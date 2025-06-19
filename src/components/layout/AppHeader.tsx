@@ -92,16 +92,16 @@ export function AppHeader() {
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10 border-2 border-primary">
                   <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="user avatar" />
-                  <AvatarFallback>UA</AvatarFallback>
+                  <AvatarFallback>PS</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">Alex Chen</p> 
+                  <p className="text-sm font-medium leading-none">Priya Sharma</p> 
                   <p className="text-xs leading-none text-muted-foreground">
-                    alex.chen@example.com 
+                    priya.sharma@example.com 
                   </p>
                 </div>
               </DropdownMenuLabel>
