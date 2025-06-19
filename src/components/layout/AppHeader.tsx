@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox, ClipboardCheck, UserCheck } from 'lucide-react';
+import { LogOut, UserCircle, Settings, Moon, Sun, Combine, Inbox, ClipboardCheck, UserCheck } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 
@@ -59,7 +59,7 @@ export function AppHeader() {
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userRole');
     setIsAdmin(false);
-    router.push('/login');
+    router.push('/'); // Redirect to the new landing/login page
   };
 
   if (!mounted) {
@@ -91,7 +91,7 @@ export function AppHeader() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10 border-2 border-primary">
-                  <AvatarImage src="https://firebasestudio.storage.googleapis.com/gallery/images/1489152795/1489152795.jpg" alt="User Avatar" data-ai-hint="woman portrait" />
+                  <AvatarImage src="https://firebasestudio.storage.googleapis.com/gallery/images/1489152795/1489152795.jpg" alt="Priya Sharma" data-ai-hint="woman portrait"/>
                   <AvatarFallback>PS</AvatarFallback>
                 </Avatar>
               </Button>
@@ -112,10 +112,7 @@ export function AppHeader() {
               </DropdownMenuItem>
               {isAdmin && (
                 <>
-                  <DropdownMenuItem onClick={() => router.push('/admin/knowledge-base')}>
-                    <Database className="mr-2 h-4 w-4" />
-                    <span>Knowledge Base</span>
-                  </DropdownMenuItem>
+                  {/* Knowledge Base link removed as it's on landing page */}
                   <DropdownMenuItem onClick={() => router.push('/admin/playground')}>
                     <Combine className="mr-2 h-4 w-4" />
                     <span>Data Playground</span>
