@@ -16,7 +16,7 @@ interface UserProfileCardProps {
   pendingTasks: Array<{ id: string; description: string; priority: 'High' | 'Medium' | 'Low' }>;
 }
 
-const INITIAL_PRODUCTS_DISPLAY_LIMIT = 3;
+const INITIAL_PRODUCTS_DISPLAY_LIMIT = 7; // Updated to 7
 
 export function UserProfileCard({
   userName,

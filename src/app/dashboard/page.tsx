@@ -6,7 +6,7 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { QueryInput } from '@/components/dashboard/QueryInput';
 import { ChatMessagesDisplay } from '@/components/dashboard/ChatMessagesDisplay';
 import { UserProfileCard } from '@/components/dashboard/UserProfileCard';
-import { DepartmentHighlightsWithDialog, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights'; // Updated import
+import { DepartmentHighlightsWithDialog, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { interpretUserQuery } from '@/ai/flows/interpret-user-query';
@@ -41,7 +41,7 @@ export default function DashboardPage() {
       content: (
         <div className="text-center py-4 opacity-90">
           <Bot className="mx-auto h-10 w-10 text-primary mb-2" />
-          <h2 className="text-lg font-headline text-primary mb-1">Welcome to InsightFlow!</h2>
+          <h2 className="text-lg font-headline text-primary mb-1">Welcome to TCS InsightFlow!</h2>
           <p className="text-muted-foreground max-w-md mx-auto text-xs">
             I'm here to help you explore your enterprise data. Ask me anything about CRM, Sales, HRM, ERP, and more.
           </p>
@@ -240,7 +240,7 @@ export default function DashboardPage() {
                         setValue={setCurrentInput}
                         onSubmit={handleSubmitQuery}
                         isLoading={isLoading}
-                        placeholder="Ask InsightFlow about your enterprise data..."
+                        placeholder="Ask TCS InsightFlow about your enterprise data..."
                     />
                 </CardContent>
             </Card>

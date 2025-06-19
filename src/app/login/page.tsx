@@ -19,7 +19,7 @@ export default function LoginPage() {
         </CardContent>
       </Card>
       <footer className="mt-8 text-center text-sm text-muted-foreground">
-        <p>&copy; {new Date().getFullYear()} InsightFlow. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} TCS InsightFlow. All rights reserved.</p>
         <p className="mt-1">Empowering enterprises with data clarity.</p>
       </footer>
     </main>

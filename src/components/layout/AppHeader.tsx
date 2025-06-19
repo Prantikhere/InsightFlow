@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox, ClipboardCheck } from 'lucide-react'; 
+import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox, ClipboardCheck, UserCheck } from 'lucide-react'; 
 import { useState, useEffect } from 'react';
 
 
@@ -81,7 +81,7 @@ export function AppHeader() {
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6 md:px-8">
         <Link href="/dashboard" aria-label="Go to dashboard">
-          <InsightFlowLogo className="h-auto w-36" />
+          <InsightFlowLogo className="h-auto" />
         </Link>
         <div className="flex items-center space-x-2 sm:space-x-4">
            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDarkMode ? "Switch to light theme" : "Switch to dark theme"}>
@@ -127,6 +127,10 @@ export function AppHeader() {
                    <DropdownMenuItem onClick={() => router.push('/admin/manage-derived-products')}>
                     <Inbox className="mr-2 h-4 w-4" />
                     <span>Manage Rejected Products</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push('/admin/access-requests')}>
+                    <UserCheck className="mr-2 h-4 w-4" />
+                    <span>Access Requests</span>
                   </DropdownMenuItem>
                 </>
               )}

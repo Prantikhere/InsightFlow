@@ -5,10 +5,10 @@ export function InsightFlowLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 200 50"
-      width="150"
+      viewBox="0 0 230 50" // Adjusted viewBox for longer text
+      width="180" // Adjusted width for longer text
       height="38"
-      aria-label="InsightFlow Logo"
+      aria-label="TCS InsightFlow Logo"
       {...props}
     >
       <defs>
@@ -21,14 +21,14 @@ export function InsightFlowLogo(props: SVGProps<SVGSVGElement>) {
         x="50%"
         y="50%"
         fontFamily="Inter, sans-serif"
-        fontSize="30"
+        fontSize="28" // Slightly reduced font size for longer text
         fontWeight="bold"
         fill="url(#logoGradient)"
         dominantBaseline="middle"
         textAnchor="middle"
         className="font-headline"
       >
-        InsightFlow
+        TCS InsightFlow
       </text>
     </svg>
   );

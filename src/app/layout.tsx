@@ -4,8 +4,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'InsightFlow',
-  description: 'Intelligent Data Platform for Enterprise Insights',
+  title: 'TCS InsightFlow',
+  description: 'Intelligent Data Platform for Enterprise Insights by TCS',
 };
 
 export default function RootLayout({

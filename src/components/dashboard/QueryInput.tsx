@@ -29,7 +29,7 @@ export function QueryInput({ value, setValue, onSubmit, isLoading, placeholder }
     <div className="space-y-3">
       <Label htmlFor="query-input" className="text-base font-medium flex items-center sr-only">
         <MessageSquarePlus className="mr-2 h-5 w-5 text-primary" />
-        Ask InsightFlow
+        Ask TCS InsightFlow
       </Label>
       <div className="flex items-end space-x-2">
         <Textarea
