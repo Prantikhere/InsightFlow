@@ -49,7 +49,7 @@ function createSampleAccessRequests(): AccessRequest[] {
   return [
     {
       id: `accessreq-${Date.now()}-1`,
-      userName: 'Aisha Khan',
+      userName: 'Aarav Sharma', // Updated
       userDepartment: 'Marketing',
       userDesignation: 'Campaign Analyst',
       requestedAccessLevel: 'CRM Customer Segments, Marketing Campaign Performance',
@@ -59,7 +59,7 @@ function createSampleAccessRequests(): AccessRequest[] {
     },
     {
       id: `accessreq-${Date.now()}-2`,
-      userName: 'Rohan Patel',
+      userName: 'Diya Patel', // Updated
       userDepartment: 'Sales',
       userDesignation: 'Regional Manager',
       requestedAccessLevel: 'Full Sales Transaction Data, CRM Interaction Logs for Sales Team',
@@ -69,7 +69,7 @@ function createSampleAccessRequests(): AccessRequest[] {
     },
     {
       id: `accessreq-${Date.now()}-3`,
-      userName: 'Ananya Reddy',
+      userName: 'Rohan Mehra', // Updated
       userDepartment: 'Operations',
       userDesignation: 'Logistics Coordinator',
       requestedAccessLevel: 'Logistics Shipment Tracking, ERP Inventory Levels',
@@ -79,7 +79,7 @@ function createSampleAccessRequests(): AccessRequest[] {
     },
      {
       id: `accessreq-${Date.now()}-4`,
-      userName: 'Vikram Singh',
+      userName: 'Isha Singh', // Updated
       userDepartment: 'Finance',
       userDesignation: 'Junior Accountant',
       requestedAccessLevel: 'General Ledger (Read-Only)',
@@ -105,19 +105,10 @@ export function getAccessRequests(): AccessRequest[] {
     const requests = JSON.parse(rawItem) as AccessRequest[];
     if (Array.isArray(requests)) {
         // Ensure all sample requests are present if some exist but not all
-        const sampleRequestIds = createSampleAccessRequests().map(r => r.id); // Generate current sample IDs
-        const existingRequestIds = new Set(requests.map(r => r.id));
-        const missingSamples = createSampleAccessRequests().filter(sr => !sampleRequestIds.some(id => sr.id.startsWith(id.substring(0, id.lastIndexOf('-')))) && !existingRequestIds.has(sr.id) );
-        // A bit complex to ensure dynamic sample IDs don't cause re-seeding if only timestamp changed
-        // Simplified: just check if any of the 'named' samples are missing based on structure.
-        // For a robust solution, stable IDs for samples would be better. Here, assume if count is off, re-add.
-        
-        // This simplified check might add duplicates if user adds then clears and code changes sample names.
-        // For prototype, ensuring samples exist if initial list seems incomplete.
-        const baseSampleUserNames = ["Aisha Khan", "Rohan Patel", "Ananya Reddy", "Vikram Singh"];
-        const hasAllBaseSamples = baseSampleUserNames.every(name => requests.some(r => r.userName === name));
+        const sampleRequestUserNames = createSampleAccessRequests().map(r => r.userName);
+        const hasAllBaseSamples = sampleRequestUserNames.every(name => requests.some(r => r.userName === name));
 
-        if (!hasAllBaseSamples && requests.length < baseSampleUserNames.length) {
+        if (!hasAllBaseSamples && requests.length < sampleRequestUserNames.length) {
             const currentSampleRequests = createSampleAccessRequests();
             const requestsToConsider = [...requests];
             currentSampleRequests.forEach(sample => {
