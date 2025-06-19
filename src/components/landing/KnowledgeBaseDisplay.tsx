@@ -37,7 +37,7 @@ export function KnowledgeBaseDisplay() {
     <div className="p-0 sm:p-2 md:p-4">
       <Card className="mb-6 shadow-xl bg-card/70 backdrop-blur-sm">
         <CardHeader>
-          <CardTitle className="text-xl sm:text-2xl font-headline text-primary">Enterprise Knowledge Base</CardTitle>
+          <CardTitle className="text-lg sm:text-xl font-headline text-primary">Enterprise Knowledge Base</CardTitle>
           <CardDescription className="text-sm sm:text-base">
             A comprehensive catalog of available data schemas and approved derived data products.
           </CardDescription>

@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LogOut, UserCircle, Settings, Moon, Sun, Combine, Inbox, ClipboardCheck, UserCheck } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 
 export function AppHeader() {
@@ -24,49 +24,49 @@ export function AppHeader() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-
-  useEffect(() => {
-    setMounted(true);
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const storedTheme = localStorage.getItem('theme');
-    if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
+  const applyTheme = useCallback((theme: 'dark' | 'light') => {
+    if (theme === 'dark') {
       document.documentElement.classList.add('dark');
       setIsDarkMode(true);
     } else {
       document.documentElement.classList.remove('dark');
       setIsDarkMode(false);
     }
+    localStorage.setItem('theme', theme);
+  }, []);
+
+  useEffect(() => {
+    setMounted(true);
+    const storedTheme = localStorage.getItem('theme');
+    if (storedTheme === 'dark' || storedTheme === 'light') {
+      applyTheme(storedTheme);
+    } else {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(prefersDark ? 'dark' : 'light');
+    }
 
     if (localStorage.getItem('userRole') === 'admin') {
       setIsAdmin(true);
     }
-  }, []);
+  }, [applyTheme]);
 
 
   const toggleTheme = () => {
-    const newIsDarkMode = !isDarkMode;
-    if (newIsDarkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-    setIsDarkMode(newIsDarkMode);
+    applyTheme(isDarkMode ? 'light' : 'dark');
   };
 
   const handleLogout = () => {
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userRole');
     setIsAdmin(false);
-    router.push('/'); // Redirect to the new landing/login page
+    router.push('/'); 
   };
 
   if (!mounted) {
     return (
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6 md:px-8">
-          <div className="h-8 w-44 animate-pulse rounded-md bg-muted"></div>
+          <div className="h-8 w-44 animate-pulse rounded-md bg-muted"></div> {/* Adjusted for TCS InsightFlow logo */}
           <div className="flex items-center space-x-4">
              <div className="h-8 w-8 animate-pulse rounded-full bg-muted"></div>
              <div className="h-10 w-10 animate-pulse rounded-full bg-muted"></div>
@@ -112,7 +112,6 @@ export function AppHeader() {
               </DropdownMenuItem>
               {isAdmin && (
                 <>
-                  {/* Knowledge Base link removed as it's on landing page */}
                   <DropdownMenuItem onClick={() => router.push('/admin/playground')}>
                     <Combine className="mr-2 h-4 w-4" />
                     <span>Data Playground</span>
