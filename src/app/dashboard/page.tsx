@@ -10,19 +10,20 @@ import { SubscribedDataProductsDisplay } from '@/components/dashboard/Subscribed
 import { DepartmentHighlightsWithDialog, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { interpretUserQuery } from '@/ai/flows/interpret-user-query';
-import { generateDataInsights } from '@/ai/flows/generate-data-insights';
+import { interpretUserQuery, type HistoryMessage as InterpretHistoryMessage } from '@/ai/flows/interpret-user-query';
+import { generateDataInsights, type HistoryMessage as InsightsHistoryMessage } from '@/ai/flows/generate-data-insights';
 import { useToast } from "@/hooks/use-toast";
 import { Bot, AlertTriangle, UserCircle, ListChecks, MessageSquare, CheckSquare } from 'lucide-react';
 import { enterpriseDataSchemas, type DataSourceKey, type SchemaKey } from '@/lib/knowledge-base-data';
-import { getApprovedDerivedProducts, type StoredDerivedProduct } from '@/lib/derived-product-store';
+import { getApprovedDerivedProducts } from '@/lib/derived-product-store';
 import { addAccessRequest } from '@/lib/access-request-store';
 
 
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'ai' | 'system';
-  content: React.ReactNode;
+  content: React.ReactNode; // Can be string or ReactNode
+  textForHistory?: string; // Plain text representation for AI history
   timestamp: Date;
 }
 
@@ -48,7 +49,7 @@ export default function DashboardPage() {
         <div className="text-center py-2 opacity-90">
           <Bot className="mx-auto h-8 w-8 text-primary mb-1" />
           <p className="text-muted-foreground text-xs">
-            Ask me about your enterprise data. I can suggest relevant data products.
+            Ask me about your enterprise data. I can suggest relevant data products. (Min. 5 characters per query)
           </p>
         </div>
       ),
@@ -76,7 +77,7 @@ export default function DashboardPage() {
               name: example,
               description: `Example from: ${schemas[schemaKey].description}`,
               category: `${dataSource.title} - ${String(schemaKey).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
-              isEligible: true, 
+              isEligible: true,
               isDerived: false,
             });
           });
@@ -87,7 +88,7 @@ export default function DashboardPage() {
     const approvedDerived = getApprovedDerivedProducts();
     approvedDerived.forEach(storedProduct => {
       const product = storedProduct.product;
-      const isRelevant = product.sourceSchemas.some(srcSchema => 
+      const isRelevant = product.sourceSchemas.some(srcSchema =>
          RELEVANT_SYSTEMS_FOR_SALES_MARKETING.map(s => enterpriseDataSchemas[s].title).includes(srcSchema.sourceSystem)
       );
 
@@ -97,30 +98,27 @@ export default function DashboardPage() {
           name: product.derivedProductName,
           description: product.derivedProductDescription,
           category: "Approved Derived Product",
-          isEligible: true, 
+          isEligible: true,
           isDerived: true,
           fields: product.derivedProductFields,
           sourceSchemas: product.sourceSchemas,
         });
       }
     });
-    
+
     const uniqueRelevantProducts = Array.from(new Map(allRelevantProducts.map(item => [item.name, item])).values())
       .sort((a,b) => a.name.localeCompare(b.name));
 
-    // For this mock: subscribed products are the same as eligible products initially.
-    // In a real app, this would be based on user's actual subscriptions.
-    setSubscribedDataProducts(uniqueRelevantProducts); 
+    setSubscribedDataProducts(uniqueRelevantProducts);
     setEligibleDataProducts(uniqueRelevantProducts);
 
-    // Prepare knowledge base for AI
     const approvedDerivedForAI = approvedDerived.map(dp => ({
         name: dp.product.derivedProductName,
         description: dp.product.derivedProductDescription,
         fields: dp.product.derivedProductFields,
         source_systems: dp.product.sourceSchemas.map(s => s.sourceSystem),
-        data_product_examples: [dp.product.derivedProductName], // Treat derived product name as its own example
-        type: 'derived_product' 
+        data_product_examples: [dp.product.derivedProductName], 
+        type: 'derived_product'
     }));
 
     const combinedKnowledgeBase = {
@@ -135,44 +133,68 @@ export default function DashboardPage() {
     loadDataProducts();
   }, [loadDataProducts]);
 
-
-  const addMessage = (sender: ChatMessage['sender'], content: React.ReactNode) => {
+  const addMessage = (sender: ChatMessage['sender'], content: React.ReactNode, textForHistory?: string) => {
     setMessages(prev => [
       ...prev,
       {
         id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         sender,
         content,
+        textForHistory: textForHistory || (typeof content === 'string' ? content : undefined),
         timestamp: new Date(),
       }
     ]);
   };
 
+  const prepareChatHistory = (): Array<InterpretHistoryMessage | InsightsHistoryMessage> => {
+    return messages
+      .filter(msg => (msg.sender === 'user' || msg.sender === 'ai') && msg.textForHistory)
+      .map(msg => ({
+        role: msg.sender === 'user' ? 'user' : 'model', // Map 'ai' to 'model'
+        text: msg.textForHistory!,
+      }))
+      .slice(-10); // Keep last 10 exchanges to avoid overly long history
+  };
+
+
   const handleSubmitQuery = async () => {
     if (!currentInput.trim()) return;
-    
+
     const userQuery = currentInput;
-    addMessage('user', userQuery);
+    addMessage('user', userQuery, userQuery);
     setCurrentInput('');
     setIsLoading(true);
 
-    try {
-      const interpretationResult = await interpretUserQuery({ query: userQuery });
+    const chatHistory = prepareChatHistory();
 
-      if (interpretationResult.isAmbiguous && interpretationResult.clarificationNeeded) {
-        addMessage('ai', interpretationResult.clarificationNeeded);
-        setIsLoading(false);
-        return;
+    try {
+      const interpretationResult = await interpretUserQuery({ query: userQuery, chatHistory });
+
+      if (interpretationResult.isAmbiguous && interpretationResult.clarificationNeeded && interpretationResult.clarificationNeeded !== "Your query is a bit short. Please provide more details (at least 5 characters) so I can better understand what you're looking for.") {
+         addMessage('ai', interpretationResult.clarificationNeeded, interpretationResult.clarificationNeeded);
+         setIsLoading(false);
+         return;
       }
-      
-      const insightsResult = await generateDataInsights({ 
-        query: interpretationResult.interpretedQuery, 
-        data: knowledgeBaseString // Use combined knowledge base
+       // Handle "query too short" separately if needed, or let generateDataInsights handle it
+      if (interpretationResult.clarificationNeeded === "Your query is a bit short. Please provide more details (at least 5 characters) so I can better understand what you're looking for.") {
+          addMessage('ai', interpretationResult.clarificationNeeded, interpretationResult.clarificationNeeded);
+          setIsLoading(false);
+          return;
+      }
+
+
+      const insightsResult = await generateDataInsights({
+        query: interpretationResult.interpretedQuery,
+        data: knowledgeBaseString,
+        chatHistory // Pass history to generateDataInsights as well
       });
 
-      let aiResponseContent = <p>{insightsResult.insights}</p>;
-      
+      let aiResponseContent: React.ReactNode = <p>{insightsResult.insights}</p>;
+      let aiResponseTextForHistory = insightsResult.insights;
+
       if (insightsResult.clarificationQuestion) {
+        const clarificationText = `Follow-up question: ${insightsResult.clarificationQuestion}`;
+        aiResponseTextForHistory += `\n${clarificationText}`;
         aiResponseContent = (
           <>
             <p>{insightsResult.insights}</p>
@@ -185,36 +207,42 @@ export default function DashboardPage() {
           </>
         );
       }
-      addMessage('ai', aiResponseContent);
+      addMessage('ai', aiResponseContent, aiResponseTextForHistory);
 
       if (insightsResult.suggestedDataProduct) {
+        const suggestionText = `You might also be interested in: ${insightsResult.suggestedDataProduct}`;
+        // This system message won't be part of textForHistory for the next AI turn by default
         addMessage('system', (
           <Card className="mt-1 bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700 shadow-sm">
             <CardContent className="p-2.5">
               <p className="text-xs font-medium text-blue-700 dark:text-blue-300">You might also be interested in:</p>
-              <Button 
-                variant="link" 
+              <Button
+                variant="link"
                 className="text-xs h-auto p-0 text-blue-600 dark:text-blue-400 hover:underline"
                 onClick={() => {
-                  setCurrentInput(`Tell me more about ${insightsResult.suggestedDataProduct}`);
+                  const suggestedQuery = `Tell me more about ${insightsResult.suggestedDataProduct}`;
+                  setCurrentInput(suggestedQuery);
+                  // Optionally auto-submit or just populate input
+                  // handleSubmitQuery(); // Be careful with auto-submission loops
                 }}
               >
                 {insightsResult.suggestedDataProduct}
               </Button>
             </CardContent>
           </Card>
-        ));
+        ), suggestionText); // Pass suggestion text if you want it in history (though it's a system message)
       }
 
     } catch (e: any) {
       console.error("AI processing error:", e);
       const errorMessage = e.message || "An unexpected error occurred while processing your query.";
+      const errorTextForHistory = `Sorry, I encountered an error: ${errorMessage}`;
       addMessage('ai', (
         <div className="flex items-start text-destructive">
             <AlertTriangle className="h-4 w-4 mr-2 flex-shrink-0 mt-0.5" />
-            <span>Sorry, I encountered an error: {errorMessage}</span>
+            <span>{errorTextForHistory}</span>
         </div>
-      ));
+      ), errorTextForHistory);
       toast({
         variant: "destructive",
         title: "Error",
@@ -224,20 +252,20 @@ export default function DashboardPage() {
       setIsLoading(false);
     }
   };
-  
+
   const handleDataProductSubscription = (productName: string) => {
     try {
       addAccessRequest({
         userName: MOCK_USER_NAME,
         userDepartment: MOCK_USER_DEPARTMENT,
-        userDesignation: MOCK_USER_DESIGNATION, // or MOCK_USER_ROLE
+        userDesignation: MOCK_USER_DESIGNATION,
         requestedAccessLevel: productName,
       });
       toast({
         title: "Request Submitted",
         description: `Your request for access to "${productName}" has been submitted.`,
       });
-      return true; // Indicate success
+      return true;
     } catch (error) {
       console.error("Error submitting access request:", error);
       toast({
@@ -245,7 +273,7 @@ export default function DashboardPage() {
         title: "Request Failed",
         description: `Could not submit access request for "${productName}".`,
       });
-      return false; // Indicate failure
+      return false;
     }
   };
 
@@ -253,7 +281,6 @@ export default function DashboardPage() {
     <div className="flex flex-col h-screen bg-gradient-to-br from-background to-secondary/20">
       <AppHeader />
       <main className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 p-4 overflow-y-auto">
-        {/* User Profile Section */}
         <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
@@ -273,7 +300,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Subscribed Data Products Section */}
         <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
              <div className="flex items-center gap-2">
@@ -286,9 +312,8 @@ export default function DashboardPage() {
             <SubscribedDataProductsDisplay products={subscribedDataProducts} />
           </CardContent>
         </Card>
-        
-        {/* LLM Chat Section */}
-        <Card className="shadow-xl flex flex-col overflow-hidden"> {/* overflow-hidden is important for chat's internal scroll */}
+
+        <Card className="shadow-xl flex flex-col overflow-hidden">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
                 <MessageSquare className="h-6 w-6 text-primary" />
@@ -307,7 +332,6 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Eligible/Subscribable Data Products Section */}
         <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
@@ -317,7 +341,7 @@ export default function DashboardPage() {
             <CardDescription>Explore and request access to more data products.</CardDescription>
           </CardHeader>
           <CardContent>
-            <DepartmentHighlightsWithDialog 
+            <DepartmentHighlightsWithDialog
                 departmentName={MOCK_USER_DEPARTMENT}
                 dataProducts={eligibleDataProducts}
                 onSubscribe={handleDataProductSubscription}
