@@ -252,16 +252,16 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-background to-secondary/20">
       <AppHeader />
-      <main className="flex-grow grid grid-cols-1 lg:grid-cols-2 grid-rows-2 gap-4 p-4 overflow-hidden">
-        {/* Top-Left: User Profile */}
-        <Card className="lg:col-span-1 row-span-1 shadow-xl flex flex-col overflow-hidden">
+      <main className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 p-4 overflow-y-auto">
+        {/* User Profile Section */}
+        <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <UserCircle className="h-6 w-6 text-primary" />
               <CardTitle className="text-xl font-headline text-primary">User Profile</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="flex-grow overflow-y-auto pr-2">
+          <CardContent>
             <UserProfileCard
               userName={MOCK_USER_NAME}
               userEmail={MOCK_USER_EMAIL}
@@ -273,8 +273,8 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Top-Right: Subscribed Data Products */}
-        <Card className="lg:col-span-1 row-span-1 shadow-xl flex flex-col overflow-hidden">
+        {/* Subscribed Data Products Section */}
+        <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
              <div className="flex items-center gap-2">
                 <ListChecks className="h-6 w-6 text-primary" />
@@ -282,13 +282,13 @@ export default function DashboardPage() {
             </div>
             <CardDescription>Data products you currently have access to.</CardDescription>
           </CardHeader>
-          <CardContent className="flex-grow overflow-y-auto">
+          <CardContent>
             <SubscribedDataProductsDisplay products={subscribedDataProducts} />
           </CardContent>
         </Card>
         
-        {/* Bottom-Left: LLM Chat */}
-        <Card className="lg:col-span-1 row-span-1 shadow-xl flex flex-col overflow-hidden">
+        {/* LLM Chat Section */}
+        <Card className="shadow-xl flex flex-col overflow-hidden"> {/* overflow-hidden is important for chat's internal scroll */}
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
                 <MessageSquare className="h-6 w-6 text-primary" />
@@ -307,8 +307,8 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Bottom-Right: Eligible/Subscribable Data Products */}
-        <Card className="lg:col-span-1 row-span-1 shadow-xl flex flex-col overflow-hidden">
+        {/* Eligible/Subscribable Data Products Section */}
+        <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
                 <CheckSquare className="h-6 w-6 text-primary" />
@@ -316,7 +316,7 @@ export default function DashboardPage() {
             </div>
             <CardDescription>Explore and request access to more data products.</CardDescription>
           </CardHeader>
-          <CardContent className="flex-grow overflow-y-auto">
+          <CardContent>
             <DepartmentHighlightsWithDialog 
                 departmentName={MOCK_USER_DEPARTMENT}
                 dataProducts={eligibleDataProducts}

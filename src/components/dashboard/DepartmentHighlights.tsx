@@ -118,7 +118,7 @@ export function DepartmentHighlights({ departmentName, dataProducts, onSubscribe
             </AlertDialogTitle>
           </AlertDialogHeader>
 
-          <div className="pt-2 space-y-3 text-sm max-h-[60vh] overflow-y-auto pr-2"> {/* Content moved here */}
+          <div className="pt-2 space-y-3 text-sm max-h-[60vh] overflow-y-auto pr-2"> 
             <div>
               <h4 className="font-semibold text-foreground mb-0.5">Category:</h4>
               <p className="text-muted-foreground">{selectedProduct.category}</p>
@@ -173,7 +173,7 @@ export function DepartmentHighlights({ departmentName, dataProducts, onSubscribe
 
 export function DepartmentHighlightsWithDialog({ departmentName, dataProducts, onSubscribe }: DepartmentHighlightsProps) {
   return (
-    <AlertDialog> {/* AlertDialog wraps the component that triggers it */}
+    <AlertDialog> 
       <DepartmentHighlights departmentName={departmentName} dataProducts={dataProducts} onSubscribe={onSubscribe} />
     </AlertDialog>
   )
