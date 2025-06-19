@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox, ClipboardCheck, UserCheck } from 'lucide-react'; 
+import { LogOut, UserCircle, Settings, Moon, Sun, Database, Combine, Inbox, ClipboardCheck, UserCheck } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 
@@ -56,9 +56,9 @@ export function AppHeader() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('isLoggedIn'); 
-    localStorage.removeItem('userRole'); 
-    setIsAdmin(false); 
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('userRole');
+    setIsAdmin(false);
     router.push('/login');
   };
 
@@ -66,10 +66,10 @@ export function AppHeader() {
     return (
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6 md:px-8">
-          <div className="h-8 w-36 animate-pulse rounded-md bg-muted"></div> 
+          <div className="h-8 w-44 animate-pulse rounded-md bg-muted"></div>
           <div className="flex items-center space-x-4">
-             <div className="h-8 w-8 animate-pulse rounded-full bg-muted"></div> 
-             <div className="h-10 w-10 animate-pulse rounded-full bg-muted"></div> 
+             <div className="h-8 w-8 animate-pulse rounded-full bg-muted"></div>
+             <div className="h-10 w-10 animate-pulse rounded-full bg-muted"></div>
           </div>
         </div>
       </header>
@@ -91,7 +91,7 @@ export function AppHeader() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10 border-2 border-primary">
-                  <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="user avatar" />
+                  <AvatarImage src="https://firebasestudio.storage.googleapis.com/gallery/images/1489152795/1489152795.jpg" alt="User Avatar" data-ai-hint="woman portrait" />
                   <AvatarFallback>PS</AvatarFallback>
                 </Avatar>
               </Button>
@@ -99,9 +99,9 @@ export function AppHeader() {
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">Priya Sharma</p> 
+                  <p className="text-sm font-medium leading-none">Priya Sharma</p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    priya.sharma@example.com 
+                    priya.sharma@example.com
                   </p>
                 </div>
               </DropdownMenuLabel>

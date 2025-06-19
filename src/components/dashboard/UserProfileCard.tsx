@@ -16,7 +16,7 @@ interface UserProfileCardProps {
   pendingTasks: Array<{ id: string; description: string; priority: 'High' | 'Medium' | 'Low' }>;
 }
 
-const INITIAL_PRODUCTS_DISPLAY_LIMIT = 7; // Updated to 7
+const INITIAL_PRODUCTS_DISPLAY_LIMIT = 7;
 
 export function UserProfileCard({
   userName,
@@ -27,8 +27,8 @@ export function UserProfileCard({
 }: UserProfileCardProps) {
   const [showAllProducts, setShowAllProducts] = useState(false);
 
-  const productsToDisplay = showAllProducts 
-    ? accessibleDataProducts 
+  const productsToDisplay = showAllProducts
+    ? accessibleDataProducts
     : accessibleDataProducts.slice(0, INITIAL_PRODUCTS_DISPLAY_LIMIT);
 
   return (
@@ -36,7 +36,7 @@ export function UserProfileCard({
       <CardHeader className="pb-3">
         <div className="flex items-start space-x-4">
           <Avatar className="h-16 w-16 border-2 border-primary">
-            <AvatarImage src="https://placehold.co/100x100.png" alt={userName} data-ai-hint="user avatar" />
+            <AvatarImage src="https://firebasestudio.storage.googleapis.com/gallery/images/1489152795/1489152795.jpg" alt={userName} data-ai-hint="woman portrait" />
             <AvatarFallback>{userName.substring(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div>
@@ -64,10 +64,10 @@ export function UserProfileCard({
             {accessibleDataProducts.length === 0 && <p className="text-xs text-muted-foreground">No data products assigned.</p>}
           </div>
           {accessibleDataProducts.length > INITIAL_PRODUCTS_DISPLAY_LIMIT && (
-            <Button 
-              variant="link" 
-              size="sm" 
-              onClick={() => setShowAllProducts(!showAllProducts)} 
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => setShowAllProducts(!showAllProducts)}
               className="text-xs h-auto p-0 mt-1.5 text-primary hover:text-primary/80"
             >
               {showAllProducts ? (
