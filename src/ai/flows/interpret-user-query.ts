@@ -47,12 +47,12 @@ const InternalInterpretUserQueryInputSchema = z.object({
 export async function interpretUserQuery(input: InterpretUserQueryInput): Promise<InterpretUserQueryOutput> {
   if (input.query.trim().length < MIN_QUERY_LENGTH) {
     return {
-      interpretedQuery: input.query, 
+      interpretedQuery: input.query,
       isAmbiguous: true,
       clarificationNeeded: `Your query is a bit short. Please provide more details (at least ${MIN_QUERY_LENGTH} characters) so I can better understand what you're looking for.`,
     };
   }
-  return interpretUserQueryFlow(input); 
+  return interpretUserQueryFlow(input);
 }
 
 const interpretUserQueryPrompt = ai.definePrompt({
@@ -104,10 +104,10 @@ const interpretUserQueryFlow = ai.defineFlow(
       ...msg,
       isUser: msg.role === 'user',
       isModel: msg.role === 'model',
-    }));
+    })) || []; // Ensure augmentedChatHistory is always an array
 
     const promptInput = {
-      query: input.query, // Ensure query is passed directly
+      query: input.query,
       chatHistory: augmentedChatHistory,
     };
 

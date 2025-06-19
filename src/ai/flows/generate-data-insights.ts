@@ -100,7 +100,7 @@ const generateDataInsightsFlow = ai.defineFlow(
       ...msg,
       isUser: msg.role === 'user',
       isModel: msg.role === 'model',
-    }));
+    })) || []; // Ensure augmentedChatHistory is always an array
 
     const promptInput = {
       query: input.query,
