@@ -280,7 +280,8 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-background to-secondary/20">
       <AppHeader />
-      <main className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 p-4 overflow-y-auto">
+      <main className="flex-grow grid grid-cols-1 md:grid-cols-2 md:grid-rows-[auto_1fr] gap-4 p-4 overflow-y-auto">
+        {/* User Profile Card - Top Left */}
         <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
@@ -300,6 +301,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
+        {/* My Data Products - Top Right */}
         <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
              <div className="flex items-center gap-2">
@@ -313,7 +315,8 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-xl flex flex-col overflow-hidden">
+        {/* LLM Chat - Bottom Left */}
+        <Card className="shadow-xl flex flex-col overflow-hidden min-h-[400px]">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
                 <MessageSquare className="h-6 w-6 text-primary" />
@@ -332,6 +335,7 @@ export default function DashboardPage() {
           </div>
         </Card>
 
+        {/* Discover Data Products - Bottom Right */}
         <Card className="shadow-xl flex flex-col">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
