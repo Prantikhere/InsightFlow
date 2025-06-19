@@ -1,10 +1,12 @@
 
 "use client";
 
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ListChecks, UserCog, Briefcase } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ListChecks, UserCog, Briefcase, ChevronDown, ChevronUp } from "lucide-react";
 
 interface UserProfileCardProps {
   userName: string;
@@ -14,6 +16,8 @@ interface UserProfileCardProps {
   pendingTasks: Array<{ id: string; description: string; priority: 'High' | 'Medium' | 'Low' }>;
 }
 
+const INITIAL_PRODUCTS_DISPLAY_LIMIT = 3;
+
 export function UserProfileCard({
   userName,
   userEmail,
@@ -21,6 +25,12 @@ export function UserProfileCard({
   accessibleDataProducts,
   pendingTasks,
 }: UserProfileCardProps) {
+  const [showAllProducts, setShowAllProducts] = useState(false);
+
+  const productsToDisplay = showAllProducts 
+    ? accessibleDataProducts 
+    : accessibleDataProducts.slice(0, INITIAL_PRODUCTS_DISPLAY_LIMIT);
+
   return (
     <Card className="shadow-lg w-full">
       <CardHeader className="pb-3">
@@ -46,13 +56,31 @@ export function UserProfileCard({
             Accessible Data Products
           </h4>
           <div className="flex flex-wrap gap-1.5">
-            {accessibleDataProducts.map((product) => (
+            {productsToDisplay.map((product) => (
               <Badge key={product} variant="outline" className="font-normal text-xs">
                 {product}
               </Badge>
             ))}
             {accessibleDataProducts.length === 0 && <p className="text-xs text-muted-foreground">No data products assigned.</p>}
           </div>
+          {accessibleDataProducts.length > INITIAL_PRODUCTS_DISPLAY_LIMIT && (
+            <Button 
+              variant="link" 
+              size="sm" 
+              onClick={() => setShowAllProducts(!showAllProducts)} 
+              className="text-xs h-auto p-0 mt-1.5 text-primary hover:text-primary/80"
+            >
+              {showAllProducts ? (
+                <>
+                  See less <ChevronUp className="ml-1 h-3.5 w-3.5" />
+                </>
+              ) : (
+                <>
+                  See {accessibleDataProducts.length - INITIAL_PRODUCTS_DISPLAY_LIMIT} more <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                </>
+              )}
+            </Button>
+          )}
         </div>
         <div>
           <h4 className="text-sm font-medium text-primary mb-1.5 flex items-center">

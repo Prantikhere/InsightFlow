@@ -6,7 +6,7 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { QueryInput } from '@/components/dashboard/QueryInput';
 import { ChatMessagesDisplay } from '@/components/dashboard/ChatMessagesDisplay';
 import { UserProfileCard } from '@/components/dashboard/UserProfileCard';
-import { DepartmentHighlights, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights';
+import { DepartmentHighlightsWithDialog, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights'; // Updated import
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { interpretUserQuery } from '@/ai/flows/interpret-user-query';
@@ -72,9 +72,7 @@ export default function DashboardPage() {
     const uniqueAccessibleProducts = Array.from(new Set([...allCoreProductExamples, ...approvedDerivedNames]));
     setAccessibleDataProducts(uniqueAccessibleProducts.sort());
 
-    // Populate department highlights
     const deptProducts: DataProductHighlight[] = [];
-    // 1. Core products for department
     RELEVANT_SYSTEMS_FOR_SALES_MARKETING.forEach(sourceKey => {
       const dataSource = enterpriseDataSchemas[sourceKey];
       if (dataSource) {
@@ -84,16 +82,16 @@ export default function DashboardPage() {
             deptProducts.push({
               id: `${sourceKey}-${String(schemaKey)}-${example}`,
               name: example,
-              description: `Derived from ${String(schemaKey).replace(/_/g, ' ')} in ${dataSource.title}. ${schemas[schemaKey].description}`,
-              category: `${dataSource.title} Analytics`,
+              description: `Example: ${schemas[schemaKey].description}`,
+              category: `${dataSource.title} - ${String(schemaKey).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
               isEligible: true,
+              isDerived: false,
             });
           });
         });
       }
     });
 
-    // 2. Approved derived products relevant to department
     approvedDerived.forEach(storedProduct => {
       const product = storedProduct.product;
       const isRelevant = product.sourceSchemas.some(srcSchema => 
@@ -107,11 +105,13 @@ export default function DashboardPage() {
           description: product.derivedProductDescription,
           category: "Approved Derived Product",
           isEligible: true,
+          isDerived: true,
+          fields: product.derivedProductFields,
+          sourceSchemas: product.sourceSchemas,
         });
       }
     });
     
-    // Remove duplicates by name for department highlights
     const uniqueDeptProducts = Array.from(new Map(deptProducts.map(item => [item.name, item])).values());
     setDepartmentDataProducts(uniqueDeptProducts.sort((a,b) => a.name.localeCompare(b.name)));
 
@@ -153,7 +153,7 @@ export default function DashboardPage() {
       
       const insightsResult = await generateDataInsights({ 
         query: interpretationResult.interpretedQuery, 
-        data: JSON.stringify(enterpriseDataSchemas) // Pass the full knowledge base
+        data: JSON.stringify(enterpriseDataSchemas) 
       });
 
       let aiResponseContent = <p>{insightsResult.insights}</p>;
@@ -183,8 +183,6 @@ export default function DashboardPage() {
                 className="text-xs h-auto p-0 text-blue-600 dark:text-blue-400 hover:underline"
                 onClick={() => {
                   setCurrentInput(`Tell me more about ${insightsResult.suggestedDataProduct}`);
-                  // Optionally, auto-submit this follow-up:
-                  // handleSubmitQuery(); // Be careful with recursive calls or immediate re-submissions
                 }}
               >
                 {insightsResult.suggestedDataProduct}
@@ -226,7 +224,7 @@ export default function DashboardPage() {
             accessibleDataProducts={accessibleDataProducts}
             pendingTasks={MOCK_PENDING_TASKS}
           />
-          <DepartmentHighlights 
+          <DepartmentHighlightsWithDialog 
             departmentName={MOCK_USER_DEPARTMENT}
             dataProducts={departmentDataProducts}
           />
