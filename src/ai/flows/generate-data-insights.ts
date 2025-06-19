@@ -50,6 +50,7 @@ export async function generateDataInsights(input: GenerateDataInsightsInput): Pr
 
 const generateDataInsightsPrompt = ai.definePrompt({
   name: 'generateDataInsightsPrompt',
+  model: 'googleai/gemini-2.0-flash',
   input: {
     schema: InternalGenerateDataInsightsInputSchema, // Use internal schema
   },

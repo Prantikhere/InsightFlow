@@ -57,6 +57,7 @@ export async function interpretUserQuery(input: InterpretUserQueryInput): Promis
 
 const interpretUserQueryPrompt = ai.definePrompt({
   name: 'interpretUserQueryPrompt',
+  model: 'googleai/gemini-2.0-flash',
   input: {schema: InternalInterpretUserQueryInputSchema}, // Use internal schema
   output: {schema: InterpretUserQueryOutputSchema},
   prompt: `You are an AI assistant designed to interpret user queries related to enterprise data from systems like CRM, HRM, ERP, Sales, Marketing, Legal, Logistics, and Finance.

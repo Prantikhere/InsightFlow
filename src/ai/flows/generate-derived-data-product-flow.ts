@@ -45,6 +45,7 @@ export async function generateDerivedDataProduct(input: GenerateDerivedDataProdu
 
 const prompt = ai.definePrompt({
   name: 'generateDerivedDataProductPrompt',
+  model: 'googleai/gemini-2.0-flash',
   input: {schema: GenerateDerivedDataProductInputSchema},
   output: {schema: GenerateDerivedDataProductOutputSchema},
   prompt: `You are an expert Data Architect AI. Your task is to design a new, derived data product by combining information from existing data schemas.
