@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { QueryInput } from '@/components/dashboard/QueryInput';
 import { ChatMessagesDisplay } from '@/components/dashboard/ChatMessagesDisplay';
-import { UserProfileCard } from '@/components/dashboard/UserProfileCard';
+// UserProfileCard is removed from this page's main layout
 import { DepartmentHighlightsWithDialog, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Bot, AlertTriangle } from 'lucide-react';
 import { enterpriseDataSchemas, type DataSourceKey, type SchemaKey } from '@/lib/knowledge-base-data';
 import { getApprovedDerivedProducts, type StoredDerivedProduct } from '@/lib/derived-product-store';
+import { addAccessRequest, type AccessRequest } from '@/lib/access-request-store';
+
 
 export interface ChatMessage {
   id: string;
@@ -24,12 +26,8 @@ export interface ChatMessage {
 }
 
 const MOCK_USER_DEPARTMENT = "Sales & Marketing";
-const MOCK_USER_NAME = "Priya Sharma";
-const MOCK_USER_EMAIL = "priya.sharma@example.com";
-const MOCK_PENDING_TASKS = [
-    { id: "task1", description: "Review Q4 marketing budget proposal", priority: 'High' as 'High' | 'Medium' | 'Low' },
-    { id: "task2", description: "Approve new CRM integration plan", priority: 'Medium' as 'High' | 'Medium' | 'Low' },
-];
+const MOCK_USER_NAME = "Priya Sharma"; // Used for submitting access requests
+const MOCK_USER_DESIGNATION = "Data Analyst"; // Used for submitting access requests
 
 const RELEVANT_SYSTEMS_FOR_SALES_MARKETING: DataSourceKey[] = ['crm', 'sales', 'marketing'];
 
@@ -54,24 +52,9 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const [accessibleDataProducts, setAccessibleDataProducts] = useState<string[]>([]);
   const [departmentDataProducts, setDepartmentDataProducts] = useState<DataProductHighlight[]>([]);
 
   const loadDataProducts = useCallback(() => {
-    const allCoreProductExamples: string[] = [];
-    (Object.keys(enterpriseDataSchemas) as DataSourceKey[]).forEach(sourceKey => {
-      const schemas = enterpriseDataSchemas[sourceKey].schemas;
-      (Object.keys(schemas) as SchemaKey<typeof sourceKey>[]).forEach(schemaKey => {
-        allCoreProductExamples.push(...schemas[schemaKey].data_product_examples);
-      });
-    });
-
-    const approvedDerived = getApprovedDerivedProducts();
-    const approvedDerivedNames = approvedDerived.map(p => p.product.derivedProductName);
-    
-    const uniqueAccessibleProducts = Array.from(new Set([...allCoreProductExamples, ...approvedDerivedNames]));
-    setAccessibleDataProducts(uniqueAccessibleProducts.sort());
-
     const deptProducts: DataProductHighlight[] = [];
     RELEVANT_SYSTEMS_FOR_SALES_MARKETING.forEach(sourceKey => {
       const dataSource = enterpriseDataSchemas[sourceKey];
@@ -84,7 +67,7 @@ export default function DashboardPage() {
               name: example,
               description: `Example from: ${schemas[schemaKey].description}`,
               category: `${dataSource.title} - ${String(schemaKey).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
-              isEligible: true,
+              isEligible: true, // Assuming all department-relevant core products are eligible for request
               isDerived: false,
             });
           });
@@ -92,6 +75,7 @@ export default function DashboardPage() {
       }
     });
 
+    const approvedDerived = getApprovedDerivedProducts();
     approvedDerived.forEach(storedProduct => {
       const product = storedProduct.product;
       const isRelevant = product.sourceSchemas.some(srcSchema => 
@@ -104,7 +88,7 @@ export default function DashboardPage() {
           name: product.derivedProductName,
           description: product.derivedProductDescription,
           category: "Approved Derived Product",
-          isEligible: true,
+          isEligible: true, // Assuming all relevant derived products are eligible for request
           isDerived: true,
           fields: product.derivedProductFields,
           sourceSchemas: product.sourceSchemas,
@@ -211,26 +195,45 @@ export default function DashboardPage() {
     }
   };
   
+  const handleDataProductSubscription = (productName: string) => {
+    try {
+      addAccessRequest({
+        userName: MOCK_USER_NAME,
+        userDepartment: MOCK_USER_DEPARTMENT,
+        userDesignation: MOCK_USER_DESIGNATION,
+        requestedAccessLevel: productName,
+      });
+      toast({
+        title: "Request Submitted",
+        description: `Your request for access to "${productName}" has been submitted.`,
+      });
+      return true; // Indicate success
+    } catch (error) {
+      console.error("Error submitting access request:", error);
+      toast({
+        variant: "destructive",
+        title: "Request Failed",
+        description: `Could not submit access request for "${productName}".`,
+      });
+      return false; // Indicate failure
+    }
+  };
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-background to-secondary/20">
       <AppHeader />
-      <main className="flex-grow overflow-hidden grid grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[minmax(300px,1fr)_2fr] xl:grid-cols-[minmax(350px,1fr)_3fr] gap-0">
-        <div className="overflow-y-auto p-3 sm:p-4 lg:border-r lg:flex lg:flex-col gap-4 bg-background/70">
-          <UserProfileCard 
-            userName={MOCK_USER_NAME}
-            userEmail={MOCK_USER_EMAIL}
-            department={MOCK_USER_DEPARTMENT}
-            accessibleDataProducts={accessibleDataProducts}
-            pendingTasks={MOCK_PENDING_TASKS}
-          />
+      <main className="flex-grow overflow-hidden flex flex-col">
+        {/* Top Section for Data Products */}
+        <div className="overflow-y-auto p-3 sm:p-4 bg-background/70">
           <DepartmentHighlightsWithDialog 
             departmentName={MOCK_USER_DEPARTMENT}
             dataProducts={departmentDataProducts}
+            onSubscribe={handleDataProductSubscription}
           />
         </div>
 
-        <div className="flex flex-col overflow-hidden bg-background/50 lg:bg-transparent border-t lg:border-t-0">
+        {/* Bottom Section for Chat Interface */}
+        <div className="flex flex-col overflow-hidden bg-background/50 border-t mt-auto">
           <ChatMessagesDisplay messages={messages} isLoading={isLoading} />
           <div className="p-3 sm:p-4 border-t bg-background/90 backdrop-blur-sm">
             <Card className="shadow-xl overflow-hidden rounded-xl border-primary/20 max-w-3xl mx-auto">
