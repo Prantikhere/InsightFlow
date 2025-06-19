@@ -20,7 +20,7 @@ export interface DataProductHighlight {
 }
 
 interface DepartmentHighlightsProps {
-  departmentName: string;
+  departmentName: string; // Can be kept for context, or removed if not used in title
   dataProducts: DataProductHighlight[];
   onSubscribe: (productName: string) => boolean; // Returns true on success
 }
@@ -42,16 +42,7 @@ export function DepartmentHighlights({ departmentName, dataProducts, onSubscribe
 
   return (
     <>
-      <Card className="shadow-lg w-full flex flex-col">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-xl font-headline text-primary">
-            Key Data Products for {departmentName}
-          </CardTitle>
-          <CardDescription>
-            Explore and request access to data products relevant to your department.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex-grow overflow-y-auto space-y-3 pr-2">
+      <div className="space-y-3"> {/* Removed outer Card, will be wrapped by parent */}
           {productsToDisplay.length > 0 ? (
             productsToDisplay.map((product) => (
               <Card key={product.id} className="bg-card/80 hover:shadow-md transition-shadow">
@@ -102,22 +93,21 @@ export function DepartmentHighlights({ departmentName, dataProducts, onSubscribe
             ))
           ) : (
             <p className="text-sm text-muted-foreground text-center py-4">
-              No specific data products highlighted for your department at this time.
+              No data products currently available for subscription in this category.
             </p>
           )}
           {dataProducts.length > INITIAL_DISPLAY_COUNT && (
             <div className="pt-2 text-center">
-              <Button variant="ghost" onClick={() => setShowAll(!showAll)} className="text-sm text-primary">
+              <Button variant="ghost" onClick={() => setShowAll(!showAll)} className="text-sm text-primary h-auto py-1 px-2">
                 {showAll ? (
-                  <>Show less <ArrowUp className="ml-1.5 h-4 w-4" /></>
+                  <>Show less <ArrowUp className="ml-1.5 h-3.5 w-3.5" /></>
                 ) : (
-                  <>Show more ({dataProducts.length - INITIAL_DISPLAY_COUNT} more) <ArrowDown className="ml-1.5 h-4 w-4" /></>
+                  <>Show {dataProducts.length - INITIAL_DISPLAY_COUNT} more <ArrowDown className="ml-1.5 h-3.5 w-3.5" /></>
                 )}
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
 
       {selectedProduct && (
         <AlertDialogContent className="max-w-lg">
@@ -128,7 +118,7 @@ export function DepartmentHighlights({ departmentName, dataProducts, onSubscribe
             </AlertDialogTitle>
           </AlertDialogHeader>
 
-          <div className="pt-2 space-y-3 text-sm max-h-[60vh] overflow-y-auto pr-2">
+          <div className="pt-2 space-y-3 text-sm max-h-[60vh] overflow-y-auto pr-2"> {/* Content moved here */}
             <div>
               <h4 className="font-semibold text-foreground mb-0.5">Category:</h4>
               <p className="text-muted-foreground">{selectedProduct.category}</p>
@@ -183,7 +173,7 @@ export function DepartmentHighlights({ departmentName, dataProducts, onSubscribe
 
 export function DepartmentHighlightsWithDialog({ departmentName, dataProducts, onSubscribe }: DepartmentHighlightsProps) {
   return (
-    <AlertDialog>
+    <AlertDialog> {/* AlertDialog wraps the component that triggers it */}
       <DepartmentHighlights departmentName={departmentName} dataProducts={dataProducts} onSubscribe={onSubscribe} />
     </AlertDialog>
   )
