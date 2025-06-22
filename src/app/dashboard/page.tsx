@@ -117,7 +117,6 @@ export default function DashboardPage() {
         description: dp.product.derivedProductDescription,
         fields: dp.product.derivedProductFields,
         source_systems: dp.product.sourceSchemas.map(s => s.sourceSystem),
-        // data_product_examples: [dp.product.derivedProductName], // Removed: name is sufficient
         type: 'derived_product'
     }));
 
@@ -280,80 +279,79 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-background to-secondary/20">
       <AppHeader />
-      <main className="flex-grow grid grid-cols-1 md:grid-cols-2 md:grid-rows-[auto_1fr] gap-4 p-4 overflow-y-auto">
-        {/* User Profile Card - Top Left */}
-        <Card className="shadow-xl flex flex-col">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <UserCircle className="h-6 w-6 text-primary" />
-              <CardTitle className="text-xl font-headline text-primary">User Profile</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <UserProfileCard
-              userName={MOCK_USER_NAME}
-              userEmail={MOCK_USER_EMAIL}
-              department={MOCK_USER_DEPARTMENT}
-              role={MOCK_USER_ROLE}
-              designation={MOCK_USER_DESIGNATION}
-              pendingTasks={MOCK_PENDING_TASKS}
-            />
-          </CardContent>
-        </Card>
+      <main className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 p-4 overflow-y-auto">
+        {/* User Profile Card & My Data Products */}
+        <div className="space-y-4">
+          <Card className="shadow-xl">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <UserCircle className="h-6 w-6 text-primary" />
+                <CardTitle className="text-xl font-headline text-primary">User Profile</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <UserProfileCard
+                userName={MOCK_USER_NAME}
+                userEmail={MOCK_USER_EMAIL}
+                department={MOCK_USER_DEPARTMENT}
+                role={MOCK_USER_ROLE}
+                designation={MOCK_USER_DESIGNATION}
+                pendingTasks={MOCK_PENDING_TASKS}
+              />
+            </CardContent>
+          </Card>
+          <Card className="shadow-xl">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                  <ListChecks className="h-6 w-6 text-primary" />
+                  <CardTitle className="text-xl font-headline text-primary">My Data Products</CardTitle>
+              </div>
+              <CardDescription>Data products you currently have access to.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SubscribedDataProductsDisplay products={subscribedDataProducts} />
+            </CardContent>
+          </Card>
+        </div>
 
-        {/* My Data Products - Top Right */}
-        <Card className="shadow-xl flex flex-col">
-          <CardHeader className="pb-3">
-             <div className="flex items-center gap-2">
-                <ListChecks className="h-6 w-6 text-primary" />
-                <CardTitle className="text-xl font-headline text-primary">My Data Products</CardTitle>
+        {/* LLM Chat & Discover Data Products */}
+        <div className="flex flex-col space-y-4">
+          <Card className="shadow-xl flex flex-col overflow-hidden min-h-[400px] flex-grow">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                  <MessageSquare className="h-6 w-6 text-primary" />
+                  <CardTitle className="text-xl font-headline text-primary">Clarity Nexus Assistant</CardTitle>
+              </div>
+            </CardHeader>
+            <ChatMessagesDisplay messages={messages} isLoading={isLoading}/>
+            <div className="p-3 border-t bg-background/80 mt-auto">
+              <QueryInput
+                  value={currentInput}
+                  setValue={setCurrentInput}
+                  onSubmit={handleSubmitQuery}
+                  isLoading={isLoading}
+                  placeholder="Ask about enterprise data..."
+              />
             </div>
-            <CardDescription>Data products you currently have access to.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <SubscribedDataProductsDisplay products={subscribedDataProducts} />
-          </CardContent>
-        </Card>
-
-        {/* LLM Chat - Bottom Left */}
-        <Card className="shadow-xl flex flex-col overflow-hidden min-h-[400px]">
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2">
-                <MessageSquare className="h-6 w-6 text-primary" />
-                <CardTitle className="text-xl font-headline text-primary">TCS InsightFlow Assistant</CardTitle>
-            </div>
-          </CardHeader>
-          <ChatMessagesDisplay messages={messages} isLoading={isLoading}/>
-          <div className="p-3 border-t bg-background/80 mt-auto">
-            <QueryInput
-                value={currentInput}
-                setValue={setCurrentInput}
-                onSubmit={handleSubmitQuery}
-                isLoading={isLoading}
-                placeholder="Ask about enterprise data..."
-            />
-          </div>
-        </Card>
-
-        {/* Discover Data Products - Bottom Right */}
-        <Card className="shadow-xl flex flex-col">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-                <CheckSquare className="h-6 w-6 text-primary" />
-                <CardTitle className="text-xl font-headline text-primary">Discover Data Products</CardTitle>
-            </div>
-            <CardDescription>Explore and request access to more data products.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DepartmentHighlightsWithDialog
-                departmentName={MOCK_USER_DEPARTMENT}
-                dataProducts={eligibleDataProducts}
-                onSubscribe={handleDataProductSubscription}
-            />
-          </CardContent>
-        </Card>
+          </Card>
+          <Card className="shadow-xl">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                  <CheckSquare className="h-6 w-6 text-primary" />
+                  <CardTitle className="text-xl font-headline text-primary">Discover Data Products</CardTitle>
+              </div>
+              <CardDescription>Explore and request access to more data products.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DepartmentHighlightsWithDialog
+                  departmentName={MOCK_USER_DEPARTMENT}
+                  dataProducts={eligibleDataProducts}
+                  onSubscribe={handleDataProductSubscription}
+              />
+            </CardContent>
+          </Card>
+        </div>
       </main>
     </div>
   );
 }
-

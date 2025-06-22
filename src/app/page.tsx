@@ -55,7 +55,7 @@ export default function LandingPage() {
            <KnowledgeBaseDisplay />
         </ScrollArea>
         <footer className="mt-4 text-center text-xs text-muted-foreground lg:hidden">
-          <p>&copy; {new Date().getFullYear()} TCS InsightFlow. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Clarity Nexus. All rights reserved.</p>
         </footer>
       </div>
 
@@ -80,7 +80,7 @@ export default function LandingPage() {
                 {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
               </Button>
             </div>
-            <p>&copy; {new Date().getFullYear()} TCS InsightFlow. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} Clarity Nexus. All rights reserved.</p>
             <p className="mt-1">Empowering enterprises with data clarity.</p>
           </footer>
         </div>
