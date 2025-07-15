@@ -10,22 +10,15 @@ import { SubscribedDataProductsDisplay } from '@/components/dashboard/Subscribed
 import { DepartmentHighlightsWithDialog, type DataProductHighlight } from '@/components/dashboard/DepartmentHighlights';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { interpretUserQuery, type HistoryMessage as InterpretHistoryMessage } from '@/ai/flows/interpret-user-query';
-import { generateDataInsights, type HistoryMessage as InsightsHistoryMessage } from '@/ai/flows/generate-data-insights';
+import { interpretUserQuery } from '@/ai/flows/interpret-user-query';
+import { generateDataInsights } from '@/ai/flows/generate-data-insights';
 import { useToast } from "@/hooks/use-toast";
 import { Bot, AlertTriangle, UserCircle, ListChecks, MessageSquare, CheckSquare } from 'lucide-react';
 import { enterpriseDataSchemas, type DataSourceKey, type SchemaKey } from '@/lib/knowledge-base-data';
 import { getApprovedDerivedProducts } from '@/lib/derived-product-store';
 import { addAccessRequest } from '@/lib/access-request-store';
+import { getChatHistory, saveChatHistory, type ChatMessage, type HistoryMessage } from '@/lib/chat-history-store';
 
-
-export interface ChatMessage {
-  id: string;
-  sender: 'user' | 'ai' | 'system';
-  content: React.ReactNode; // Can be string or ReactNode
-  textForHistory?: string; // Plain text representation for AI history
-  timestamp: Date;
-}
 
 const MOCK_USER_NAME = "Priya Sharma";
 const MOCK_USER_EMAIL = "priya.sharma@example.com";
@@ -41,8 +34,25 @@ const MOCK_PENDING_TASKS = [
 const RELEVANT_SYSTEMS_FOR_SALES_MARKETING: DataSourceKey[] = ['crm', 'sales', 'marketing'];
 
 export default function DashboardPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [currentInput, setCurrentInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+  
+  const [userEmail, setUserEmail] = useState('');
+
+  const [subscribedDataProducts, setSubscribedDataProducts] = useState<DataProductHighlight[]>([]);
+  const [eligibleDataProducts, setEligibleDataProducts] = useState<DataProductHighlight[]>([]);
+  const [knowledgeBaseString, setKnowledgeBaseString] = useState('');
+
+  useEffect(() => {
+    // In a real app, this would come from a session or auth context.
+    // For this app, we'll derive it from the role, assuming unique emails for roles.
+    const role = localStorage.getItem('userRole');
+    const email = role === 'admin' ? 'admin@example.com' : 'user@example.com';
+    setUserEmail(email);
+
+    const initialSystemMessage: ChatMessage = {
       id: 'initial-system-message',
       sender: 'system',
       content: (
@@ -54,15 +64,13 @@ export default function DashboardPage() {
         </div>
       ),
       timestamp: new Date(),
-    }
-  ]);
-  const [currentInput, setCurrentInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
+    };
+    
+    const history = getChatHistory(email);
+    setMessages(history.length > 0 ? history : [initialSystemMessage]);
+    
+  }, []);
 
-  const [subscribedDataProducts, setSubscribedDataProducts] = useState<DataProductHighlight[]>([]);
-  const [eligibleDataProducts, setEligibleDataProducts] = useState<DataProductHighlight[]>([]);
-  const [knowledgeBaseString, setKnowledgeBaseString] = useState('');
 
   const loadDataProducts = useCallback(() => {
     const allRelevantProducts: DataProductHighlight[] = [];
@@ -133,19 +141,24 @@ export default function DashboardPage() {
   }, [loadDataProducts]);
 
   const addMessage = (sender: ChatMessage['sender'], content: React.ReactNode, textForHistory?: string) => {
-    setMessages(prev => [
-      ...prev,
-      {
+    setMessages(prev => {
+      const newMessage: ChatMessage = {
         id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         sender,
         content,
         textForHistory: textForHistory || (typeof content === 'string' ? content : undefined),
         timestamp: new Date(),
+      };
+      const updatedMessages = [...prev, newMessage];
+      if (userEmail) {
+        saveChatHistory(userEmail, updatedMessages);
       }
-    ]);
+      return updatedMessages;
+    });
   };
+  
 
-  const prepareChatHistory = (): Array<InterpretHistoryMessage | InsightsHistoryMessage> => {
+  const prepareChatHistory = (): HistoryMessage[] => {
     return messages
       .filter(msg => (msg.sender === 'user' || msg.sender === 'ai') && msg.textForHistory)
       .map(msg => ({

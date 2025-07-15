@@ -4,7 +4,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import type { ChatMessage } from '@/app/dashboard/page';
+import type { ChatMessage } from '@/lib/chat-history-store';
 import { User, Bot, Info } from 'lucide-react';
 
 interface ChatMessageItemProps {
@@ -92,4 +92,3 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
     </div>
   );
 }
-

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useRef } from 'react';
-import type { ChatMessage } from '@/app/dashboard/page';
+import type { ChatMessage } from '@/lib/chat-history-store';
 import { ChatMessageItem } from './ChatMessageItem';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Bot } from 'lucide-react';
